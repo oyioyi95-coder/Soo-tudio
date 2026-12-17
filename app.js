@@ -501,16 +501,16 @@ Content-Type: application/json
       </div>
 
       <p class="panel-sub-t">1 · Firebase 설정 넣기</p>
-      <pre class="code-box"><button class="copy" type="button" data-action="copy" data-copy="cfg">복사</button>${esc(snippet)}</pre>
+      <pre class="code-box"><button class="copy" type="button" data-action="copy" data-copy="cfg">복사</button><code>${esc(snippet)}</code></pre>
 
       <p class="panel-sub-t">2 · AI가 쓰는 방법 (예시 스키마)</p>
-      <pre class="code-box"><button class="copy" type="button" data-action="copy" data-copy="rest">복사</button>${esc(rest)}</pre>
+      <pre class="code-box"><button class="copy" type="button" data-action="copy" data-copy="rest">복사</button><code>${esc(rest)}</code></pre>
       <p class="m-sub" style="margin-top:8px">엔드포인트는 Firebase Functions 를 배포한 뒤 본인 주소로 바꿔 쓰면 됩니다. Firestore 문서는 <b>sootudio/office</b> 하나에 상태 전체가 들어가요.</p>
 
       <p class="panel-sub-t">3 · 보안 규칙 (시작용)</p>
-      <pre class="code-box"><button class="copy" type="button" data-action="copy" data-copy="rules">복사</button>${esc(`match /sootudio/{doc} {
+      <pre class="code-box"><button class="copy" type="button" data-action="copy" data-copy="rules">복사</button><code>${esc(`match /sootudio/{doc} {
   allow read, write: if request.time < timestamp.date(2027, 1, 1);
-}`)}</pre>
+}`)}</code></pre>
 
       <div class="modal-actions">
         <button class="btn btn-line" type="button" data-close="modal">닫기</button>
@@ -727,7 +727,23 @@ Content-Type: application/json
         const t = $(map[key] || "");
         text = t ? t.value : "";
       }
-      copyText(text).then((ok) => toast(ok ? "복사했어요" : "복사가 안 됐어요 — 직접 선택해 주세요"));
+      copyText(text).then((ok) => {
+        if (ok) { toast("복사했어요"); return; }
+        const box = el.closest(".code-box");
+        const code = box && box.querySelector("code");
+        if (code) {
+          try {
+            const r = document.createRange();
+            r.selectNodeContents(code);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(r);
+          } catch (err) { /* ignore */ }
+          toast("길게 눌러 복사해 주세요");
+        } else {
+          toast("복사가 안 됐어요 — 직접 선택해 주세요");
+        }
+      });
       return;
     }
   });

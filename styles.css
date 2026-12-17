@@ -994,6 +994,7 @@ body {
   margin: 0;
   white-space: pre;
 }
+.code-box code { font: inherit; }
 .copy {
   position: absolute;
   top: 9px; right: 9px;
