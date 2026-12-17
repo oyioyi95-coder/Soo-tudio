@@ -89,7 +89,7 @@
       messages: [
         { id: "c1", sender: "muse", text: "오늘 작업: 한입밸런스 12월 식단 리포트 템플릿 새로 만들기 — 문진표 항목 6가지를 그대로 살려서 HTML 리포트 초안까지 준비해뒀어요. 표는 3열로 줄였고, 인쇄했을 때 한 장에 들어가게 맞췄습니다.", at: todayAt(10, 12) },
         { id: "c2", sender: "pickle", text: "12/17 아침 브리핑 완료 — 오늘 영하 3도, 집 매수 소식 1건(평촌 범계 6억 초과라 보류), 카드 내역은 새로 들어온 게 없어요. 공공기관 설문은 이번 주 2회 기준으로 목요일 1건 찾았습니다.", at: todayAt(10, 41) },
-        { id: "c3", sender: "claude", text: "Soo-tudio 기본 구조 배포 준비 끝 — GitHub Pages에 올리고 firebase-config.js만 비워뒀어요. 값 넣으면 바로 실시간 동기화로 바뀝니다. AI 연동 버튼에서 상태 확인하실 수 있어요.", at: todayAt(11, 5) },
+        { id: "c3", sender: "claude", text: "Soo-tudio 기본 구조 준비 끝 — 화면·채팅·업무 보드 다 붙였고 firebase-config.js만 비워뒀어요. 저장소만 만들면 GitHub Pages에 바로 올라가고, Firebase 값 넣으면 실시간 동기화로 바뀝니다. AI 연동 버튼에서 상태 보세요.", at: todayAt(11, 5) },
         { id: "c4", sender: "me", text: "수고했어요 🌸 오늘은 사내 채팅방부터 써보자. 나머지는 천천히.", at: todayAt(11, 7) },
         { id: "c5", sender: "pickle", text: "네! 여기 올린 업무는 부서 보드에도 같이 쌓여요. 저녁에 하루 정리해서 올릴게요.", at: todayAt(11, 9) }
       ]
@@ -226,7 +226,7 @@
       return `<section class="zone" data-zone="${z}">
         <button class="zone-head" type="button" data-action="go" data-tab="${z}">
           <span class="z-emoji" aria-hidden="true">${ZONES[z].emoji}</span>
-          <h4>${esc(ZONES[z].name)}</h4>
+          <span class="z-name">${esc(ZONES[z].name)}</span>
           <span class="z-go">열어보기 →</span>
         </button>
         <div class="desks">${desks}${empty}</div>
@@ -393,8 +393,6 @@
   }
 
   /* ── 렌더 전체 ─────────────────────────────────────────── */
-  let lastScrollTarget = null;
-
   function render() {
     $("#metrics").innerHTML = renderMetrics();
     $("#pills").innerHTML = renderPills();
@@ -412,8 +410,14 @@
       const list = $("#msg-list");
       if (list) list.scrollTop = list.scrollHeight;
       const ta = $("#msg-input");
-      if (ta) { ta.addEventListener("input", onDraft); ta.focus({ preventScroll: true }); }
+      if (ta) ta.addEventListener("input", onDraft);
     }
+  }
+
+  const finePointer = () => window.matchMedia("(pointer: fine)").matches;
+  function focusInput() {
+    const ta = $("#msg-input");
+    if (ta && finePointer()) ta.focus({ preventScroll: true });
   }
 
   function onDraft(e) {
@@ -699,15 +703,15 @@ Content-Type: application/json
     if (act === "sender") {
       sender = el.dataset.id;
       $$(".sender").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === sender)));
-      const ta = $("#msg-input");
-      if (ta) ta.focus({ preventScroll: true });
+      focusInput();
       return;
     }
 
     if (act === "chip") {
       draft = el.dataset.text || "";
       const ta = $("#msg-input");
-      if (ta) { ta.value = draft; ta.focus({ preventScroll: true }); }
+      if (ta) ta.value = draft;
+      focusInput();
       return;
     }
 
@@ -768,6 +772,7 @@ Content-Type: application/json
     if (ta) ta.value = "";
     persist();
     render();
+    focusInput();
   }
 
   $("#btn-connect").addEventListener("click", modalConnect);

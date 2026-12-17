@@ -428,7 +428,7 @@ body {
   text-align: left;
   width: 100%;
 }
-.zone-head h4 {
+.zone-head .z-name {
   margin: 0;
   font-size: 13.5px;
   font-weight: 750;
