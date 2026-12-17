@@ -1,0 +1,54 @@
+# Soo-tudio 🌷
+
+수현의 1인 AI 오피스 — **수-비스(피클) · 뮤즈 · 클로드**가 함께 일하는 웹 사무실.
+
+- 라이브: https://oyioyi95-coder.github.io/soo-tudio/
+- 구성: `index.html` · `styles.css` · `app.js` · `firebase-config.js`
+- 설치·빌드 없음. 정적 파일만으로 동작합니다 (GitHub Pages / 어떤 정적 호스팅이든).
+
+## 지금 되는 것
+
+| 화면 | 내용 |
+| --- | --- |
+| 전체 평면도 | 대표실 · 콘텐츠팀 · 한입밸런스 · 재무·집매수 4개 존, 자리마다 AI가 앉아 지금 하는 일 표시. 자리를 누르면 그 AI의 업무 목록 |
+| 사내 채팅방 | `# soo-tudio` — 보내는 사람(대표/수-비스/뮤즈/클로드) 고르고 올리기, 빠른 답장 칩 3개, 날짜 구분선 |
+| 대표실 | 오늘 결정할 것 · AI 확인 요청 · 오늘 마감 요약 + 업무 보드 |
+| 콘텐츠팀 / 한입밸런스 / 재무·집매수 | 부서별 업무 보드(진행 중/완료) + 협업 메모 |
+| AI 연동 | Firebase 연결 상태, 설정 코드, AI가 쓰는 REST 스키마, 보안 규칙 예시 |
+
+새 메시지·업무·메모는 지금은 브라우저 `localStorage` 에 저장됩니다(로컬 데모 모드).
+
+## Firebase 실시간 동기화로 바꾸기
+
+1. https://console.firebase.google.com → 프로젝트 만들기 → 웹 앱 추가
+2. 받은 설정값을 `firebase-config.js` 의 `window.FIREBASE_CONFIG` 에 넣기 (지금은 `null`)
+3. Firestore 사용 시 → 컬렉션 `sootudio`, 문서 `office` 하나에 상태 전체가 저장됩니다 (`onSnapshot` 실시간 구독)
+   Realtime Database 사용 시 → `sootudio/office` 경로 (`onValue` 구독)
+4. 시작용 보안 규칙:
+
+```
+match /sootudio/{doc} {
+  allow read, write: if request.time < timestamp.date(2027, 1, 1);
+}
+```
+
+값이 들어가면 새로고침만 해도 자동으로 실시간 모드로 전환되고, 실패하면 로컬 모드로 되돌아갑니다.
+
+## AI 붙이는 자리
+
+- **수-비스(피클)** — Pickle 앱에서 REST/Firebase 로 업무·메모 올리기
+- **뮤즈(Muse)** — 설치 후 같은 엔드포인트, 부서 `content`
+- **클로드(Claude)** — 클로드코드에서 Firebase Admin 키 또는 REST 로 직접 쓰기
+
+```json
+POST {엔드포인트}/task
+{ "title": "12월 식단 리포트 초안", "zone": "hanip", "owner": "pickle" }
+```
+
+`zone`: `ceo` · `content` · `hanip` · `finance` / `owner`: `me` · `pickle` · `muse` · `claude`
+
+## 개발 메모
+
+- 빌드 도구 없음. `index.html` 을 브라우저로 열면 바로 실행됩니다.
+- 콘솔에서 `SOOTUDIO.reset()` 을 치면 샘플 데이터로 초기화됩니다.
+- 모바일/데스크톱 반응형, 키보드 접근(`Esc` 닫기, `Enter` 전송), `prefers-reduced-motion` 대응.
