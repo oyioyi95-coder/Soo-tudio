@@ -16,19 +16,26 @@
 | 콘텐츠팀 / 한입밸런스 / 재무·집매수 | 부서별 업무 보드(진행 중/완료) + 협업 메모 |
 | AI 연동 | Firebase 연결 상태, 설정 코드, AI가 쓰는 REST 스키마, 보안 규칙 예시 |
 
-새 메시지·업무·메모는 지금은 브라우저 `localStorage` 에 저장됩니다(로컬 데모 모드).
+새 메시지·업무·메모는 Firestore 문서 `sootudio/office` 에 저장되고 기기 사이에서 실시간으로 동기화됩니다. 연결이 안 되면 브라우저 `localStorage` 로 자동 대체됩니다.
 
-## Firebase 실시간 동기화로 바꾸기
+## Firebase 연결 (완료)
 
-1. https://console.firebase.google.com → 프로젝트 만들기 → 웹 앱 추가
-2. 받은 설정값을 `firebase-config.js` 의 `window.FIREBASE_CONFIG` 에 넣기 (지금은 `null`)
-3. Firestore 사용 시 → 컬렉션 `sootudio`, 문서 `office` 하나에 상태 전체가 저장됩니다 (`onSnapshot` 실시간 구독)
-   Realtime Database 사용 시 → `sootudio/office` 경로 (`onValue` 구독)
-4. 시작용 보안 규칙:
+1. 프로젝트: `soo-tudio` (웹 앱 `soo-tudio`, Firestore Native 모드)
+2. `firebase-config.js` 의 `window.FIREBASE_CONFIG` 에 웹 앱 설정값이 들어 있습니다.
+3. Firestore 문서 하나에 상태 전체가 저장됩니다 — 컬렉션 `sootudio`, 문서 `office` (`onSnapshot` 실시간 구독)
+4. 보안 규칙 — **지금 프로젝트는 규칙이 열려 있어(테스트 모드) 주소와 API 키를 아는 사람이면 누구나 읽고 쓸 수 있습니다.** 아래처럼 기간을 정한 규칙으로 바꾸는 것을 권장:
 
 ```
-match /sootudio/{doc} {
-  allow read, write: if request.time < timestamp.date(2027, 1, 1);
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /sootudio/{doc} {
+      allow read, write: if request.time < timestamp.date(2027, 12, 31);
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
 }
 ```
 
