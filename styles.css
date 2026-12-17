@@ -4,6 +4,7 @@
    ============================================================ */
 
 :root {
+  color-scheme: light;
   --ink:        #2f2740;
   --ink-soft:   #574b6d;
   --muted:      #8f85a3;
@@ -1071,6 +1072,11 @@ body {
   .send { padding: 12px 18px; }
   .board-head .zone-desc { width: 100%; margin-left: 0; }
   .modal { padding: 22px 18px 20px; border-radius: 22px; }
+}
+
+@media (max-width: 860px) {
+  /* iOS 자동 확대 방지 */
+  .input-row textarea, .field input[type="text"], .field textarea, .field select { font-size: 16px; }
 }
 
 @media (max-width: 420px) {
