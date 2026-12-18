@@ -31,9 +31,13 @@
     claude: {
       id: "claude", name: "클로드", short: "클로드", alias: "Claude", role: "Claude · 개발",
       initial: "C", zone: "finance", color: "claude"
+    },
+    dot: {
+      id: "dot", name: "dot", short: "dot", alias: "dot", role: "ChatGPT · 리서치",
+      initial: "D", zone: "content", color: "dot"
     }
   };
-  const AI_IDS = ["pickle", "muse", "claude"];
+  const AI_IDS = ["pickle", "muse", "claude", "dot"];
 
   const ZONES = {
     ceo: { id: "ceo", name: "대표실", emoji: "🌷", desc: "결정하고, 확인하고, 승인하는 자리" },
@@ -66,7 +70,8 @@
       assistants: {
         pickle: { status: "working", task: "12월 식단 리포트 초안 작성 중 — 문진표 12건 반영" },
         muse: { status: "idle", task: "다음 지시 대기 · 카드뉴스 3편 예약됨" },
-        claude: { status: "working", task: "6억 이하 매물 자동 수집 스크립트 점검 중" }
+        claude: { status: "working", task: "6억 이하 매물 자동 수집 스크립트 점검 중" },
+        dot: { status: "idle", task: "dot 합류 완료 · 지시 대기 중" }
       },
       tasks: [
         { id: "t1", title: "12월 셋째 주 인스타 카드뉴스 3편 기획안", zone: "content", owner: "muse", done: false, at: todayAt(9, 20) },
@@ -113,7 +118,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const data = JSON.parse(raw);
-        if (data && Array.isArray(data.tasks) && Array.isArray(data.messages)) return data;
+        if (data && Array.isArray(data.tasks) && Array.isArray(data.messages)) return normalize(data);
       }
     } catch (e) { /* ignore */ }
     return seed();
@@ -341,6 +346,46 @@
         "....#uttttttttu#....",
         "....#lLlllllLll#....",
         ".....#lL#..#lL#.....",
+        "....#oOo#..#oOo#...."
+      ]
+    },
+    dot: {
+      pal: {
+        h: "#2bb89c", H: "#7fe6d1", d: "#1a8f7c",
+        G: "#f4fffb", g: "#d6f7ef",
+        s: "#ffe2cc", S: "#efbf9f", n: "#e3aa8b",
+        w: "#ffffff", k: "#33262b",
+        p: "#f8a4b6", m: "#cf6b76",
+        t: "#63d4be", T: "#a6ecdd", u: "#2bb89c",
+        l: "#2f5d6b", L: "#4a7f8f",
+        o: "#2b4a52", O: "#3f6a74"
+      },
+      rows: [
+        "......########......",
+        "....#hHHHhhhHhh#....",
+        "...#hHHhhhhhhhdh#...",
+        "..#hhHhhhhhhhhGGh#..",
+        "..#hhhhhhhhhhddgh#..",
+        "..#hssssssssssssh#..",
+        "..#hswksssssswksh#..",
+        "..#hskksssssskksh#..",
+        "..#hskksssssskksh#..",
+        "..#hsssssnssssssh#..",
+        "..#hppsssssssspph#..",
+        "..#hsssssmmsssssh#..",
+        "..#hssssssssssssh#..",
+        "..#h############h#..",
+        "..#h#..#ssss#..#h#..",
+        "..######wwww######..",
+        ".#Tt#Ttttwwtttu#Tt#.",
+        ".#Tt#tttttttttu#tt#.",
+        ".#Tt#ttttuttttu#tt#.",
+        ".#Tt#tttttttttu#tt#.",
+        ".#tu#ttttuttttu#uu#.",
+        ".#sS#tttttttttu#Ss#.",
+        "....#lLlllllLll#....",
+        "...#lLllllllLlll#...",
+        ".....#sS#..#Ss#.....",
         "....#oOo#..#oOo#...."
       ]
     }
@@ -604,10 +649,9 @@
   }
 
   function viewPlan() {
-    const zoneDesk = { ceo: ["me"], content: ["muse"], hanip: ["pickle"], finance: ["claude"] };
+    const zoneDesk = { ceo: ["me"], content: ["muse", "dot"], hanip: ["pickle"], finance: ["claude"] };
     const zones = Object.keys(ZONES).map((z) => {
-      const stands = zoneDesk[z].map((id) => standHTML(id)).join("")
-        + (z === "content" ? standHTML(null, { empty: true }) : "");
+      const stands = zoneDesk[z].map((id) => standHTML(id)).join("");
       return `<section class="zone" data-zone="${z}" aria-label="${esc(ZONES[z].name)}">
         <button class="zone-head" type="button" data-action="go" data-tab="${z}">
           <span class="z-emoji" aria-hidden="true">${ZONES[z].emoji}</span>
@@ -663,7 +707,7 @@
       </article>`;
     }).join("");
 
-    const senders = ["me", "pickle", "muse", "claude"].map((id) => `
+    const senders = ["me", "pickle", "muse", "claude", "dot"].map((id) => `
       <button class="sender" type="button" data-action="sender" data-id="${id}"
         aria-pressed="${id === sender}">${esc(ASSISTANTS[id].short)}</button>`).join("");
 
@@ -678,8 +722,8 @@
             <div>
               <h3>사내 채팅방 <span class="h3-sub">일촌평 · 방명록</span></h3>
               <div class="chat-meta">
-                <span>오피스 멤버 4명</span><span class="m-dot">·</span>
-                <span>대표 수현 · 비서 3명</span><span class="m-dot">·</span>
+                <span>오피스 멤버 5명</span><span class="m-dot">·</span>
+                <span>대표 수현 · 비서 4명</span><span class="m-dot">·</span>
                 <span>${esc(backend.label)}</span>
               </div>
             </div>
@@ -730,7 +774,7 @@
 
     const members = zoneId === "ceo"
       ? ["me"]
-      : (zoneId === "content" ? ["muse", "pickle"] : (zoneId === "hanip" ? ["pickle", "me"] : ["claude", "pickle"]));
+      : (zoneId === "content" ? ["muse", "dot", "pickle"] : (zoneId === "hanip" ? ["pickle", "me"] : ["claude", "pickle"]));
 
     const ownerRow = members.map((id) => `
       <span class="owner">${avatar(id)}${esc(ASSISTANTS[id].name)}
@@ -924,7 +968,7 @@
     const cfg = window.FIREBASE_CONFIG;
     const live = backend.mode !== "local";
     const modeLine = live
-      ? `지금은 <b>${esc(backend.mode === "firestore" ? "Firestore" : "Realtime Database")} 실시간 동기화</b>로 수-비스·뮤즈·클로드가 같은 사무실을 보고 있어요.`
+      ? `지금은 <b>${esc(backend.mode === "firestore" ? "Firestore" : "Realtime Database")} 실시간 동기화</b>로 수-비스·뮤즈·클로드·dot이 같은 사무실을 보고 있어요.`
       : `지금은 <b>${esc(backend.label)}</b>로 동작 중이고, Firebase 연결이 되면 자동으로 실시간 동기화로 바뀝니다.`;
     const conn = live
       ? `<div class="conn live"><span class="c-ico">🟢</span><div class="c-body">
@@ -953,7 +997,7 @@ Content-Type: application/json
 
     openModal(`
       <h3>AI 연동</h3>
-      <p class="m-sub">수-비스(피클) · 뮤즈 · 클로드 세 AI가 같은 사무실을 보게 만드는 설정이에요. ${modeLine}</p>
+      <p class="m-sub">수-비스(피클) · 뮤즈 · 클로드 · dot 네 AI가 같은 사무실을 보게 만드는 설정이에요. ${modeLine}</p>
       ${conn}
 
       <div class="ai-list">
@@ -963,6 +1007,8 @@ Content-Type: application/json
           <div class="a-how"><b>연동 완료</b> · Firestore REST 로 생성한 콘텐츠를 같은 사무실로 올려요. 부서는 <code>content</code>.</div></div></div>
         <div class="ai-row">${avatar("claude")}<div><div class="a-name">클로드 (Claude)</div>
           <div class="a-how"><b>연동 완료</b> · 클로드코드 데스크탑/폰에서 Firestore REST 로 직접 쓰기. 코드·배포 작업은 <code>finance</code>·전체.</div></div></div>
+        <div class="ai-row">${avatar("dot")}<div><div class="a-name">dot (ChatGPT)</div>
+          <div class="a-how"><b>연동 완료</b> · Firestore REST 로 조사·리서치 결과를 같은 사무실로 올려요. 부서는 <code>content</code>.</div></div></div>
       </div>
 
       <p class="panel-sub-t">1 · Firebase 설정 넣기</p>
@@ -1081,8 +1127,10 @@ Content-Type: application/json
             <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.muse.zone].name)} · Firestore REST 연동 완료.</div></div></div>
           <div class="ai-row">${avatar("claude")}<div><div class="a-name">클로드 (Claude)</div>
             <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.claude.zone].name)} · Firestore REST 연동 완료.</div></div></div>
+          <div class="ai-row">${avatar("dot")}<div><div class="a-name">dot (ChatGPT)</div>
+            <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.dot.zone].name)} · Firestore REST 연동 완료.</div></div></div>
         </div>
-        <p class="m-sub" style="margin-top:8px">지금은 수-비스(피클)·뮤즈(Muse)·클로드(Claude) 세 AI가 모두 합류해 있어요. 새 AI가 추가되면 이 자리에 바로 들어옵니다.</p>
+        <p class="m-sub" style="margin-top:8px">지금은 수-비스(피클)·뮤즈(Muse)·클로드(Claude)·dot(ChatGPT) 네 AI가 모두 합류해 있어요. 새 AI가 추가되면 이 자리에 바로 들어옵니다.</p>
         <div class="modal-actions">
           <button class="btn btn-line" type="button" data-close="modal">닫기</button>
           <button class="btn btn-blue" type="button" data-action="connect">AI 연동 설정 보기</button>
@@ -1304,9 +1352,17 @@ Content-Type: application/json
   /* ── Firebase 어댑터 ──────────────────────────────────── */
   function normalize(data) {
     const base = seed();
+    const incoming = (data && data.assistants) || {};
+    const assistants = {};
+    Object.keys(base.assistants).forEach((id) => {
+      assistants[id] = Object.assign({}, base.assistants[id], incoming[id] || {});
+    });
+    Object.keys(incoming).forEach((id) => {
+      if (!assistants[id]) assistants[id] = incoming[id];
+    });
     return {
       version: 1,
-      assistants: Object.assign({}, base.assistants, data.assistants || {}),
+      assistants,
       tasks: Array.isArray(data.tasks) ? data.tasks : base.tasks,
       memos: Array.isArray(data.memos) ? data.memos : base.memos,
       messages: Array.isArray(data.messages) ? data.messages : base.messages

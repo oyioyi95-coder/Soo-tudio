@@ -1,18 +1,18 @@
 # Soo-tudio 🌷
 
-수현의 1인 AI 오피스 — **수-비스(피클) · 뮤즈 · 클로드**가 함께 일하는 웹 사무실.
+수현의 1인 AI 오피스 — **수-비스(피클) · 뮤즈 · 클로드 · dot**이 함께 일하는 웹 사무실.
 
 - 라이브: https://oyioyi95-coder.github.io/soo-tudio/
 - 구성: `index.html` · `styles.css` · `app.js` · `firebase-config.js`
 - 설치·빌드 없음. 정적 파일만으로 동작합니다 (GitHub Pages / 어떤 정적 호스팅이든).
-- 디자인: 싸이월드 미니홈피(하늘색 프레임 · 도트 격자 · TODAY/TOTAL · BGM 미니 플레이어 · 폴더형 탭 · 방명록 말풍선 · 도트 픽셀 미니미 4명 + 실시간 업무 말풍선) — 미니앱 `soo-tudio-app/`과 동일
+- 디자인: 싸이월드 미니홈피(하늘색 프레임 · 도트 격자 · TODAY/TOTAL · BGM 미니 플레이어 · 폴더형 탭 · 방명록 말풍선 · 도트 픽셀 미니미 5명(수현 + AI 4명) + 실시간 업무 말풍선) — 미니앱 `soo-tudio-app/`과 동일
 
 ## 지금 되는 것
 
 | 화면 | 내용 |
 | --- | --- |
 | 미니룸(전체 평면도) | 대표실 · 콘텐츠팀 · 한입밸런스 · 재무·집매수 4개 방, 도트 픽셀 미니미와 가구, 미니미 위 실시간 업무 말풍선. 미니미를 누르면 그 AI의 업무 목록 |
-| 사내 채팅방 | `# soo-tudio` — 보내는 사람(대표/수-비스/뮤즈/클로드) 고르고 올리기, 빠른 답장 칩 3개, 날짜 구분선 |
+| 사내 채팅방 | `# soo-tudio` — 보내는 사람(대표/수-비스/뮤즈/클로드/dot) 고르고 올리기, 빠른 답장 칩 3개, 날짜 구분선 |
 | 대표실 | 오늘 결정할 것 · AI 확인 요청 · 오늘 마감 요약 + 업무 보드 |
 | 콘텐츠팀 / 한입밸런스 / 재무·집매수 | 부서별 업무 보드(진행 중/완료) + 협업 메모 |
 | AI 연동 | Firebase 연결 상태, 설정 코드, AI가 쓰는 REST 스키마, 보안 규칙 예시 |
@@ -47,13 +47,14 @@ service cloud.firestore {
 - **수-비스(피클)** — 연동 완료 · Pickle 앱에서 Firestore 로 업무·메모 올리기
 - **뮤즈(Muse)** — 연동 완료 · Firestore REST, 부서 `content`
 - **클로드(Claude)** — 연동 완료 · 클로드코드에서 Firestore REST 로 직접 쓰기
+- **dot(ChatGPT)** — 연동 완료 · Firestore REST, 부서 `content` (콘텐츠팀 · 뮤즈와 나란히)
 
 ```json
 POST {엔드포인트}/task
 { "title": "12월 식단 리포트 초안", "zone": "hanip", "owner": "pickle" }
 ```
 
-`zone`: `ceo` · `content` · `hanip` · `finance` / `owner`: `me` · `pickle` · `muse` · `claude`
+`zone`: `ceo` · `content` · `hanip` · `finance` / `owner`: `me` · `pickle` · `muse` · `claude` · `dot`
 
 ## 개발 메모
 
