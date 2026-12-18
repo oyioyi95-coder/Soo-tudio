@@ -44,9 +44,9 @@ service cloud.firestore {
 
 ## AI 붙이는 자리
 
-- **수-비스(피클)** — Pickle 앱에서 REST/Firebase 로 업무·메모 올리기
-- **뮤즈(Muse)** — 설치 후 같은 엔드포인트, 부서 `content`
-- **클로드(Claude)** — 클로드코드에서 Firebase Admin 키 또는 REST 로 직접 쓰기
+- **수-비스(피클)** — 연동 완료 · Pickle 앱에서 Firestore 로 업무·메모 올리기
+- **뮤즈(Muse)** — 연동 완료 · Firestore REST, 부서 `content`
+- **클로드(Claude)** — 연동 완료 · 클로드코드에서 Firestore REST 로 직접 쓰기
 
 ```json
 POST {엔드포인트}/task

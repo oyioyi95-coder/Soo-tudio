@@ -923,6 +923,9 @@
   function modalConnect() {
     const cfg = window.FIREBASE_CONFIG;
     const live = backend.mode !== "local";
+    const modeLine = live
+      ? `지금은 <b>${esc(backend.mode === "firestore" ? "Firestore" : "Realtime Database")} 실시간 동기화</b>로 수-비스·뮤즈·클로드가 같은 사무실을 보고 있어요.`
+      : `지금은 <b>${esc(backend.label)}</b>로 동작 중이고, Firebase 연결이 되면 자동으로 실시간 동기화로 바뀝니다.`;
     const conn = live
       ? `<div class="conn live"><span class="c-ico">🟢</span><div class="c-body">
            <div class="c-t">Firebase 연결됨 · ${esc(backend.mode === "firestore" ? "Firestore" : "Realtime Database")}</div>
@@ -950,16 +953,16 @@ Content-Type: application/json
 
     openModal(`
       <h3>AI 연동</h3>
-      <p class="m-sub">수-비스(피클) · 클로드 · 뮤즈가 같은 사무실을 보게 만드는 설정이에요. 지금은 <b>로컬 데모 모드</b>로도 충분히 쓸 수 있고, Firebase 값만 채우면 자동으로 실시간 동기화로 바뀝니다.</p>
+      <p class="m-sub">수-비스(피클) · 뮤즈 · 클로드 세 AI가 같은 사무실을 보게 만드는 설정이에요. ${modeLine}</p>
       ${conn}
 
       <div class="ai-list">
         <div class="ai-row">${avatar("pickle")}<div><div class="a-name">수-비스 (피클)</div>
-          <div class="a-how">Pickle 앱에서 REST API 로 업무·메모를 올리거나, Firebase 에 직접 쓰면 채팅방에 그대로 나타나요.</div></div></div>
+          <div class="a-how"><b>연동 완료</b> · Pickle 앱에서 Firestore 로 업무·메모를 올리면 채팅방에 그대로 나타나요.</div></div></div>
         <div class="ai-row">${avatar("muse")}<div><div class="a-name">뮤즈 (Muse)</div>
-          <div class="a-how">뮤즈를 설치하면 생성한 콘텐츠를 같은 엔드포인트로 올릴 수 있어요. 부서는 <code>content</code>.</div></div></div>
+          <div class="a-how"><b>연동 완료</b> · Firestore REST 로 생성한 콘텐츠를 같은 사무실로 올려요. 부서는 <code>content</code>.</div></div></div>
         <div class="ai-row">${avatar("claude")}<div><div class="a-name">클로드 (Claude)</div>
-          <div class="a-how">클로드코드 데스크탑/폰에서 Firebase Admin 키 또는 REST 로 직접 쓰기. 코드·배포 작업은 <code>finance</code>·전체.</div></div></div>
+          <div class="a-how"><b>연동 완료</b> · 클로드코드 데스크탑/폰에서 Firestore REST 로 직접 쓰기. 코드·배포 작업은 <code>finance</code>·전체.</div></div></div>
       </div>
 
       <p class="panel-sub-t">1 · Firebase 설정 넣기</p>
@@ -1070,11 +1073,16 @@ Content-Type: application/json
     if (id === "__invite") {
       openModal(`
         <h3>새 AI 들이기</h3>
-        <p class="m-sub">자리는 비워뒀어요. 뮤즈를 설치하면 콘텐츠팀 두 번째 자리로 바로 들어옵니다.</p>
+        <p class="m-sub">나중에 새로운 AI 팀원을 더 들일 때 쓰는 예비 자리예요.</p>
         <div class="ai-list">
-          <div class="ai-row"><span class="avatar muse" aria-hidden="true">${pixelPerson("muse")}<span class="st"></span></span>
-            <div><div class="a-name">뮤즈 (Muse)</div><div class="a-how">설치 후 AI 연동에서 REST 엔드포인트만 넣으면 자동으로 등록돼요.</div></div></div>
+          <div class="ai-row">${avatar("pickle")}<div><div class="a-name">수-비스 (피클)</div>
+            <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.pickle.zone].name)} · Pickle 앱에서 Firestore 로 올려요.</div></div></div>
+          <div class="ai-row">${avatar("muse")}<div><div class="a-name">뮤즈 (Muse)</div>
+            <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.muse.zone].name)} · Firestore REST 연동 완료.</div></div></div>
+          <div class="ai-row">${avatar("claude")}<div><div class="a-name">클로드 (Claude)</div>
+            <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.claude.zone].name)} · Firestore REST 연동 완료.</div></div></div>
         </div>
+        <p class="m-sub" style="margin-top:8px">지금은 수-비스(피클)·뮤즈(Muse)·클로드(Claude) 세 AI가 모두 합류해 있어요. 새 AI가 추가되면 이 자리에 바로 들어옵니다.</p>
         <div class="modal-actions">
           <button class="btn btn-line" type="button" data-close="modal">닫기</button>
           <button class="btn btn-blue" type="button" data-action="connect">AI 연동 설정 보기</button>
