@@ -1,6 +1,7 @@
 /* ============================================================
    Soo-tudio · 수현의 1인 AI 오피스
    app.js — 상태 · 렌더 · 이벤트 · Firebase 어댑터
+   (싸이월드 미니홈피 리디자인: 기능·저장 키는 그대로)
 
    동작 모드
    · FIREBASE_CONFIG 가 null  → 로컬 데모 모드 (localStorage 저장)
@@ -42,12 +43,12 @@
   };
 
   const TABS = [
-    { id: "plan", label: "전체 평면도", ico: "🗺" },
-    { id: "chat", label: "사내 채팅방", ico: "💬" },
-    { id: "ceo", label: "대표실", ico: "🌷" },
-    { id: "content", label: "콘텐츠팀", ico: "🎬" },
-    { id: "hanip", label: "한입밸런스", ico: "🥗" },
-    { id: "finance", label: "재무·집매수", ico: "🏠" }
+    { id: "plan", label: "미니룸", sub: "평면도", ico: "🏠" },
+    { id: "chat", label: "사내 채팅방", sub: "방명록", ico: "💬" },
+    { id: "ceo", label: "대표실", sub: "결정", ico: "🌷" },
+    { id: "content", label: "콘텐츠팀", sub: "인스타", ico: "🎬" },
+    { id: "hanip", label: "한입밸런스", sub: "사업", ico: "🥗" },
+    { id: "finance", label: "재무·집매수", sub: "가계부", ico: "🏠" }
   ];
 
   const CHIPS = ["오늘 한 일 완료!", "인수인계 확인", "수고했어요 🌸"];
@@ -102,6 +103,7 @@
   let draft = "";
   let sender = "me";
   let backend = { mode: "local", label: "로컬 데모 모드", push: null, info: "" };
+  let bgmOn = false;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -136,24 +138,395 @@
     if (isNaN(d)) return "";
     return d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
   };
+  /* 방명록 · 일촌평 감성 타임스탬프 2005.03.12 14:22 → 12.18 14:22 */
+  const stampFmt = (iso) => {
+    const d = new Date(iso);
+    if (isNaN(d)) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
   const dateFmt = (d = new Date()) =>
     `${d.getMonth() + 1}월 ${d.getDate()}일`;
 
   const assistantOf = (id) => ASSISTANTS[id] || ASSISTANTS.me;
-  const statusOf = (id) => (state.assistants?.[id]?.status) || "idle";
-  const taskOf = (id) => (state.assistants?.[id]?.task) || "";
-  const isWorking = (id) => statusOf(id) === "working";
+  const ME_TASK_DEFAULT = "오늘 오후: 숨고 견적 확인 · 평촌 매물 3건 비교";
+  const ME_SPEECH = "출근 중";
+  const statusOf = (id) => ((state.assistants && state.assistants[id] && state.assistants[id].status) || "idle");
+  const taskOf = (id) => {
+    if (id === "me") return ((state.assistants && state.assistants.me && state.assistants.me.task) || ME_TASK_DEFAULT);
+    return ((state.assistants && state.assistants[id] && state.assistants[id].task) || "");
+  };
+  const isWorking = (id) => (id === "me" ? true : statusOf(id) === "working");
+  const stateTextOf = (id) => (id === "me" ? "근무 중" : (isWorking(id) ? "일하는 중" : "대기 중"));
+  const speechOf = (id) => {
+    if (id === "me") return ME_SPEECH;
+    const t = taskOf(id);
+    if (t) return t;
+    return isWorking(id) ? "일하고 있어요" : "다음 지시 기다려요";
+  };
+
+  /* ── 픽셀 캐릭터 · 가구 (정통 싸이월드 도트 스타일) ─────── */
+  const PX_LINE = "#2b221e";
+
+  /* 도트 맵 → crispEdges SVG (같은 색 가로 픽셀은 한 rect 로 합쳐요) */
+  function pixelSVG(rows, pal, cls = "px") {
+    const w = rows[0].length, h = rows.length;
+    let out = "";
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      let x = 0;
+      while (x < w) {
+        const ch = row[x];
+        if (ch === ".") { x++; continue; }
+        let x2 = x + 1;
+        while (x2 < w && row[x2] === ch) x2++;
+        const fill = ch === "#" ? PX_LINE : ((pal && pal[ch]) || "#000000");
+        out += `<rect x="${x}" y="${y}" width="${x2 - x}" height="1" fill="${fill}"/>`;
+        x = x2;
+      }
+    }
+    return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${out}</svg>`;
+  }
+
+  /* 20×26 도트 미니미 — 1px 진한 외곽선(#2b221e) + 2~3톤 명암 */
+  const SPRITES = {
+    me: {
+      pal: {
+        h: "#6b4630", H: "#97674a", d: "#4b2f1f",
+        s: "#ffe2cc", S: "#efbf9f", n: "#e3aa8b",
+        w: "#ffffff", k: "#33262b",
+        p: "#f8a4b6", m: "#cf6b76",
+        t: "#f08fae", T: "#fbc0d2", u: "#d56e8e", b: "#ffffff",
+        l: "#4e5f80", L: "#7086aa",
+        o: "#5c3c2b", O: "#83593f"
+      },
+      rows: [
+        "......########......",
+        "....#hHHHhhhHhh#....",
+        "...#hHHHhhhhHhdh#...",
+        "..#hhHhhhhhhhdhhh#..",
+        "..#hhhhhhhhhhddhh#..",
+        "..#hssssssssssssh#..",
+        "..#hswksssssswksh#..",
+        "..#hskksssssskksh#..",
+        "..#hskksssssskksh#..",
+        "..#hsssssnssssssh#..",
+        "..#hppsssssssspph#..",
+        "..#hsssssmmsssssh#..",
+        "..#hssssssssssssh#..",
+        "..#h############h#..",
+        ".......#ssss#.......",
+        "..######wwww######..",
+        ".#Tt#Ttttwwtttu#Tt#.",
+        ".#Tt#tttttttttu#tt#.",
+        ".#Tt#ttttbttttu#tt#.",
+        ".#Tt#tttttttttu#tt#.",
+        ".#tu#ttttbttttu#uu#.",
+        ".#sS#tttttttttu#Ss#.",
+        "....#lLlllllLll#....",
+        "...#lLllllllLlll#...",
+        ".....#sS#..#Ss#.....",
+        "....#oOo#..#oOo#...."
+      ]
+    },
+    pickle: {
+      pal: {
+        y: "#f7d14f", Y: "#ffe98c", o: "#e3ae3a", O: "#c88e27",
+        w: "#ffffff", k: "#2f2733", p: "#f7a58f",
+        f: "#dd9f36", F: "#f2bd5d"
+      },
+      rows: [
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....###..##..###....",
+        "...#YYYY#YY#YYYY#...",
+        "..#YYyyyyyyyyyyyY#..",
+        ".#YYyyyyyyyyyyyooo#.",
+        ".#Yyyyyyyyyyyyooo#..",
+        ".#Yyyyyyyyyyyyooo#..",
+        ".#Yywkkyywkkyyyooo#.",
+        ".#Yykkkyykkkyyyooo#.",
+        ".#Yykkwyykkwyyyooo#.",
+        ".#Yyppyyyyyyppyooo#.",
+        ".#Yyyyyyyyyyyoooo#..",
+        ".#Yyyyyyyyyoo#......",
+        ".#Yyyyyyyoo#........",
+        ".#Yyyyyyyoo#........",
+        ".#Yyyyyyyyyoo#......",
+        ".#Yyyyyyyyyyyoooo#..",
+        ".#Yyyyyyyyyyyoooo#..",
+        "..#Yyyyyyyyyyyooo#..",
+        "...#Yyyyyyyyyooo#...",
+        ".....##########.....",
+        "....#ff#....#ff#....",
+        "....####....####...."
+      ]
+    },
+    muse: {
+      pal: {
+        h: "#b7a3ea", H: "#ddd0fc", d: "#8b72d2",
+        s: "#ffe2cc", S: "#efbf9f", n: "#e3aa8b",
+        w: "#ffffff", k: "#33262b",
+        p: "#f8a4b6", m: "#cf6b76",
+        t: "#8367cc", T: "#ab90ea", u: "#6349a6", b: "#fff6e6",
+        l: "#4b3f77", L: "#6c5ba3",
+        o: "#3f345f", O: "#5d4e88",
+        g: "#ffd45e", G: "#fff1b8", c: "#7a5fc0"
+      },
+      rows: [
+        "......########......",
+        "....#hHHHhhhHhh#....",
+        "...#hHHHhhhhHhdh#...",
+        "..#hhHhhhhhhhhGgh#..",
+        "..#hhhhhhhhhhddhh#..",
+        "..#hssssssssssssh#..",
+        "..#hswksssssswksh#..",
+        "..#hskksssssskksh#..",
+        "..#hskksssssskksh#..",
+        "..#hsssssnssssssh#..",
+        "..#hppsssssssspph#..",
+        "..#hsssssmmsssssh#..",
+        "..#hssssssssssssh#..",
+        "..#h############h#..",
+        "..#h#..#ssss#..#h#..",
+        "..######wwww######..",
+        ".#Tt#Ttttwwtttu#Tt#.",
+        "#####Tttttttttu#Tt#.",
+        "#cbb#ttttbttttu#tt#.",
+        "#cbb#tttttttttu#tt#.",
+        "#cbb#ttttbttttu#uu#.",
+        "#####tttttttttu#Ss#.",
+        "....#lLlllllLll#....",
+        "...#lLllllllLlll#...",
+        ".....#sS#..#Ss#.....",
+        "....#oOo#..#oOo#...."
+      ]
+    },
+    claude: {
+      pal: {
+        h: "#c2603f", H: "#e58a6a", d: "#9a472b",
+        q: "#3b3f4a", Q: "#5c6474",
+        s: "#ffe2cc", S: "#efbf9f", n: "#e3aa8b",
+        w: "#ffffff", k: "#33262b",
+        p: "#f8a4b6", m: "#cf6b76",
+        t: "#e27b55", T: "#f29c7c", u: "#c05c3a",
+        l: "#4e4a55", L: "#6f6b78",
+        o: "#3a3337", O: "#575056"
+      },
+      rows: [
+        "......########......",
+        "....#qQQqqqqqqq#....",
+        "...#hHHHhhhhHhdh#...",
+        "..#hhHhhhhhhhdhhh#..",
+        "..#hhhhhhhhhhddhh#..",
+        "..#hssssssssssssh#..",
+        "..#hswksssssswksh#..",
+        ".#qQskksssssskksQq#.",
+        ".#qQskksssssskksQq#.",
+        ".#qQsssssnssssssQq#.",
+        ".#qQppssssssssppQq#.",
+        "..#hsssssmmsssssh#..",
+        "..#hssssssssssssh#..",
+        "..#h############h#..",
+        ".......#ssss#.......",
+        "..######uuuu######..",
+        ".#Tt#Tttuuuuttu#Tt#.",
+        ".#Tt#tttttttttu#tt#.",
+        ".#Tt#tttttwtttu#tt#.",
+        ".#Tt#ttttwwwttu#tt#.",
+        ".#tu#tttttwtttu#uu#.",
+        ".#sS#tttttttttu#Ss#.",
+        "....#uttttttttu#....",
+        "....#lLlllllLll#....",
+        ".....#lL#..#lL#.....",
+        "....#oOo#..#oOo#...."
+      ]
+    }
+  };
+
+  function pixelPerson(id) {
+    const key = SPRITES[id] ? id : "me";
+    return pixelSVG(SPRITES[key].rows, SPRITES[key].pal, "px px-" + key);
+  }
+
+  /* 미니룸 가구 — 1px 외곽선(gOutline) + 입체 음영 도트 소품 */
+  const FURN_PAL = {
+    w: "#ffffff", W: "#eef3f7", g: "#c6d2dc", G: "#98aabb", D: "#586b7d",
+    b: "#e3bb8d", B: "#f5d8b3", r: "#c08a5c", R: "#8f6039",
+    e: "#7cc48a", E: "#aee2b0", f: "#4f9c74", F: "#3c7d5c",
+    t: "#d98f66", T: "#f2b48c", u: "#ad6845",
+    c: "#bfe3f7", C: "#eaf7ff", k: "#3a4b5c", y: "#ffd45e", Y: "#fff0b0",
+    p: "#f2a7bd", q: "#b9a3ec", m: "#e2789f", M: "#f7c1d5",
+    l: "#6b4a3a", x: "#d0d9e2"
+  };
+
+  function grid(w, h) {
+    const g = [];
+    for (let y = 0; y < h; y++) g.push(new Array(w).fill("."));
+    return { w, h, g };
+  }
+  function gRect(G, x, y, w, h, ch) {
+    for (let yy = y; yy < y + h; yy++) {
+      if (yy < 0 || yy >= G.h) continue;
+      for (let xx = x; xx < x + w; xx++) {
+        if (xx < 0 || xx >= G.w) continue;
+        G.g[yy][xx] = ch;
+      }
+    }
+  }
+  function gPx(G, x, y, ch) {
+    if (y >= 0 && y < G.h && x >= 0 && x < G.w) G.g[y][x] = ch;
+  }
+  function gOutline(G) {
+    const add = [];
+    for (let y = 0; y < G.h; y++) {
+      for (let x = 0; x < G.w; x++) {
+        if (G.g[y][x] !== ".") continue;
+        const n = (G.g[y - 1] && G.g[y - 1][x]) || (G.g[y + 1] && G.g[y + 1][x]) || G.g[y][x - 1] || G.g[y][x + 1];
+        if (n && n !== "." && n !== "#") add.push([x, y]);
+      }
+    }
+    add.forEach(([x, y]) => { G.g[y][x] = "#"; });
+  }
+
+  function gPlant(G, x, baseY) {
+    // 화분 + 잎 (오른쪽 위 구석 장식)
+    gRect(G, x, baseY - 5, 6, 2, "t");
+    gRect(G, x, baseY - 5, 6, 1, "T");
+    gRect(G, x + 1, baseY - 3, 4, 3, "u");
+    gRect(G, x, baseY - 4, 1, 1, "t");
+    gRect(G, x + 5, baseY - 4, 1, 1, "u");
+    gRect(G, x + 2, baseY - 14, 1, 9, "f");
+    gRect(G, x - 1, baseY - 11, 2, 2, "e");
+    gRect(G, x + 2, baseY - 12, 2, 2, "E");
+    gRect(G, x + 4, baseY - 10, 1, 2, "e");
+    gRect(G, x + 1, baseY - 15, 2, 2, "E");
+    gRect(G, x + 2, baseY - 17, 1, 3, "e");
+    gRect(G, x + 3, baseY - 14, 2, 1, "f");
+  }
+
+  function furniture(zone) {
+    const G = grid(36, 24);
+    if (zone === "ceo") {
+      // 대표실: 책상 + 모니터(하트) + 스탠드 + 화분
+      gRect(G, 2, 14, 27, 1, "B");
+      gRect(G, 2, 15, 27, 2, "b");
+      gRect(G, 2, 17, 27, 1, "r");
+      gRect(G, 5, 18, 21, 4, "b");
+      gRect(G, 5, 21, 21, 1, "r");
+      gRect(G, 19, 18, 6, 4, "B");
+      gPx(G, 21, 19, "#"); gPx(G, 21, 20, "y");
+      gRect(G, 6, 22, 2, 1, "R"); gRect(G, 23, 22, 2, 1, "R");
+      gRect(G, 8, 3, 9, 8, "D");
+      gRect(G, 9, 4, 7, 6, "c");
+      gRect(G, 9, 4, 7, 1, "C");
+      gPx(G, 11, 6, "m"); gPx(G, 13, 6, "m");
+      gRect(G, 10, 7, 5, 1, "m"); gRect(G, 11, 8, 3, 1, "m"); gPx(G, 12, 9, "m");
+      gRect(G, 11, 11, 3, 2, "G"); gRect(G, 9, 13, 7, 1, "D");
+      gRect(G, 3, 15, 5, 1, "W"); gPx(G, 4, 15, "g"); gPx(G, 6, 15, "g");
+      gRect(G, 23, 13, 5, 1, "D"); gRect(G, 25, 7, 1, 6, "D");
+      gRect(G, 22, 4, 7, 3, "y"); gRect(G, 23, 3, 5, 1, "Y");
+      gPlant(G, 30, 22);
+    } else if (zone === "content") {
+      // 콘텐츠팀: 책상 + 노트북(재생 버튼) + 책 더미 + 머그컵 + 화분
+      gRect(G, 2, 15, 26, 1, "B");
+      gRect(G, 2, 16, 26, 2, "b");
+      gRect(G, 2, 18, 26, 1, "r");
+      gRect(G, 5, 19, 20, 3, "b");
+      gRect(G, 5, 21, 20, 1, "r");
+      gRect(G, 6, 22, 2, 1, "R"); gRect(G, 22, 22, 2, 1, "R");
+      gRect(G, 4, 4, 11, 9, "D");
+      gRect(G, 5, 5, 9, 7, "c");
+      gRect(G, 5, 5, 9, 1, "C");
+      gRect(G, 8, 7, 3, 1, "m"); gRect(G, 8, 8, 2, 1, "m"); gRect(G, 8, 9, 1, 1, "m");
+      gRect(G, 8, 8, 3, 1, "m");
+      gRect(G, 3, 13, 13, 1, "W");
+      gPx(G, 6, 13, "g"); gPx(G, 9, 13, "g"); gPx(G, 12, 13, "g");
+      // 머그컵
+      gRect(G, 15, 11, 3, 3, "w"); gRect(G, 15, 11, 3, 1, "M"); gRect(G, 18, 12, 1, 1, "w");
+      // 책 더미 (분홍·보라·노랑)
+      gRect(G, 20, 8, 8, 2, "m"); gRect(G, 21, 8, 5, 1, "M");
+      gRect(G, 19, 10, 9, 2, "q"); gRect(G, 20, 10, 4, 1, "M");
+      gRect(G, 20, 12, 8, 2, "y"); gRect(G, 21, 12, 5, 1, "Y");
+      gRect(G, 20, 14, 8, 1, "x");
+      gPlant(G, 30, 22);
+    } else if (zone === "hanip") {
+      // 한입밸런스: 식탁 + 샐러드볼 + 전자저울 + 화분
+      gRect(G, 2, 15, 27, 1, "B");
+      gRect(G, 2, 16, 27, 2, "b");
+      gRect(G, 2, 18, 27, 1, "r");
+      gRect(G, 4, 19, 2, 4, "b"); gRect(G, 25, 19, 2, 4, "b");
+      // 샐러드볼
+      gRect(G, 6, 11, 11, 1, "w");
+      gRect(G, 6, 12, 11, 3, "w");
+      gRect(G, 7, 14, 9, 1, "x");
+      gRect(G, 7, 9, 9, 2, "e");
+      gRect(G, 8, 8, 6, 1, "E");
+      gPx(G, 8, 10, "p"); gPx(G, 11, 9, "p"); gPx(G, 13, 10, "f"); gPx(G, 14, 8, "E");
+      gPx(G, 10, 10, "f"); gPx(G, 12, 10, "p");
+      // 전자저울
+      gRect(G, 19, 11, 6, 4, "w");
+      gRect(G, 19, 11, 6, 1, "W");
+      gRect(G, 20, 12, 4, 1, "g");
+      gPx(G, 20, 13, "f"); gPx(G, 22, 13, "e"); gPx(G, 24, 13, "y");
+      gPlant(G, 30, 22);
+    } else {
+      // 재무·집매수: 책상 + 모니터(막대 그래프) + 계산기 + 화분
+      gRect(G, 2, 14, 27, 1, "B");
+      gRect(G, 2, 15, 27, 2, "b");
+      gRect(G, 2, 17, 27, 1, "r");
+      gRect(G, 5, 18, 21, 4, "b");
+      gRect(G, 5, 21, 21, 1, "r");
+      gRect(G, 6, 22, 2, 1, "R"); gRect(G, 23, 22, 2, 1, "R");
+      gRect(G, 7, 3, 9, 8, "D");
+      gRect(G, 8, 4, 7, 6, "c");
+      gRect(G, 8, 4, 7, 1, "C");
+      gRect(G, 9, 7, 1, 3, "y");
+      gRect(G, 11, 6, 1, 4, "m");
+      gRect(G, 13, 5, 1, 5, "e");
+      gRect(G, 11, 11, 3, 2, "G"); gRect(G, 8, 13, 8, 1, "D");
+      // 계산기
+      gRect(G, 18, 11, 6, 3, "W");
+      gRect(G, 19, 12, 4, 1, "g");
+      gPx(G, 19, 13, "D"); gPx(G, 21, 13, "D"); gPx(G, 23, 13, "y");
+      gPlant(G, 30, 22);
+    }
+    gOutline(G);
+    return pixelSVG(G.g.map((r) => r.join("")), FURN_PAL, "furn-svg");
+  }
 
   /* ── 공통 조각 ─────────────────────────────────────────── */
   function avatar(id, extra = "") {
     const a = assistantOf(id);
     const st = id === "me" ? "working" : (isWorking(id) ? "working" : "idle");
-    return `<span class="avatar ${a.color} ${st} ${extra}" aria-hidden="true">${esc(a.initial)}<span class="st"></span></span>`;
+    return `<span class="avatar ${a.color} ${st} ${extra}" aria-hidden="true">${pixelPerson(id)}<span class="st"></span></span>`;
   }
 
   const ownerTag = (id) => `<span class="tag owner-${esc(id)}">${esc(assistantOf(id).short)}</span>`;
 
-  /* ── 렌더: 히어로 · 현황 ────────────────────────────────── */
+  /* ── 렌더: TODAY / TOTAL ───────────────────────────────── */
+  function counts() {
+    const all = [...state.tasks, ...state.memos, ...state.messages];
+    const now = new Date();
+    const same = (iso) => {
+      const d = new Date(iso);
+      return !isNaN(d) && d.getFullYear() === now.getFullYear()
+        && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    };
+    return { today: all.filter((x) => same(x.at)).length, total: all.length };
+  }
+
+  function renderCounters() {
+    const c = counts();
+    const t = $("#cnt-today");
+    const a = $("#cnt-total");
+    if (t) t.textContent = String(c.today);
+    if (a) a.textContent = String(c.total);
+  }
+
+  /* ── 렌더: AI 현황 ─────────────────────────────────────── */
   function renderMetrics() {
     const working = AI_IDS.filter(isWorking).length;
     const mine = state.tasks.filter((t) => t.owner === "me" && !t.done).length;
@@ -194,69 +567,88 @@
   function renderTabs() {
     return TABS.map((t) => `
       <button class="tab" role="tab" type="button" data-action="go" data-tab="${t.id}"
-        aria-selected="${t.id === activeTab}">
-        <span class="tab-ico" aria-hidden="true">${t.ico}</span>${esc(t.label)}
+        aria-selected="${t.id === activeTab}" aria-label="${esc(t.label + (t.sub ? " · " + t.sub : ""))}">
+        <span class="tab-ico" aria-hidden="true">${t.ico}</span>
+        <span class="tab-txt">${esc(t.label)}</span>
+        ${t.sub ? `<span class="tab-sub">(${esc(t.sub)})</span>` : ""}
       </button>`).join("");
   }
 
-  /* ── 뷰: 평면도 ────────────────────────────────────────── */
-  function deskHTML(id) {
+  /* ── 뷰: 미니룸 (전체 평면도) ──────────────────────────── */
+  function standHTML(id, opt = {}) {
     const a = ASSISTANTS[id];
     const me = id === "me";
-    const st = me ? "근무 중" : (isWorking(id) ? "일하는 중" : "대기 중");
-    const task = me ? "오늘 오후: 숨고 견적 확인 · 평촌 매물 3건 비교" : (taskOf(id) || "지시 대기 중");
-    return `<button class="desk" type="button" data-action="open-desk" data-id="${id}">
-      ${avatar(id)}
-      <span class="desk-body">
+    const st = stateTextOf(id);
+    const task = taskOf(id) || (me ? "" : "지시 대기 중");
+    if (opt.empty) {
+      return `<div class="stand empty">
+        <span class="chair" aria-hidden="true">
+          <svg viewBox="0 0 12 14" shape-rendering="crispEdges"><rect x="3" y="2" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1"/><rect x="3" y="9" width="6" height="1" fill="currentColor"/><rect x="3" y="10" width="1" height="3" fill="currentColor"/><rect x="8" y="10" width="1" height="3" fill="currentColor"/></svg>
+        </span>
+        <button class="desk empty" type="button" data-action="open-desk" data-id="__invite">
+          <span class="desk-name"><span class="plus">+</span> 빈 자리 · 새 AI 들이기</span>
+          <span class="desk-task">새 AI가 오면 여기 앉아요</span>
+        </button>
+      </div>`;
+    }
+    return `<div class="stand">
+      <button class="mini" type="button" data-action="open-desk" data-id="${id}"
+        aria-label="${esc(a.name)} 자리 열기">${pixelPerson(id)}<span class="mini-plate">${esc(a.initial)}</span></button>
+      <button class="desk" type="button" data-action="open-desk" data-id="${id}">
         <span class="desk-name">${esc(a.name)} <span class="role">· ${esc(st)}</span></span>
         <span class="desk-task">${esc(task)}</span>
-      </span>
-    </button>`;
+      </button>
+      <button class="speech px-bubble ${isWorking(id) ? "is-working" : "is-idle"}" type="button" data-action="open-desk" data-id="${id}"
+        aria-label="${esc(a.name + " 말풍선 — " + st + " · " + speechOf(id))}"><span class="px-bubble-tx">${esc(speechOf(id))}</span></button>
+    </div>`;
   }
 
   function viewPlan() {
     const zoneDesk = { ceo: ["me"], content: ["muse"], hanip: ["pickle"], finance: ["claude"] };
     const zones = Object.keys(ZONES).map((z) => {
-      const desks = zoneDesk[z].map(deskHTML).join("");
-      const empty = z === "content"
-        ? `<button class="desk empty" type="button" data-action="open-desk" data-id="__invite">
-             <span class="plus" aria-hidden="true">+</span> 빈 자리 · 새 AI 들이기
-           </button>`
-        : "";
-      return `<section class="zone" data-zone="${z}">
+      const stands = zoneDesk[z].map((id) => standHTML(id)).join("")
+        + (z === "content" ? standHTML(null, { empty: true }) : "");
+      return `<section class="zone" data-zone="${z}" aria-label="${esc(ZONES[z].name)}">
         <button class="zone-head" type="button" data-action="go" data-tab="${z}">
           <span class="z-emoji" aria-hidden="true">${ZONES[z].emoji}</span>
           <span class="z-name">${esc(ZONES[z].name)}</span>
           <span class="z-go">열어보기 →</span>
         </button>
-        <div class="desks">${desks}${empty}</div>
+        <div class="room">
+          <span class="wall" aria-hidden="true"></span>
+          <span class="floor" aria-hidden="true"></span>
+          <span class="window" aria-hidden="true"></span>
+          <span class="wall-art" aria-hidden="true"></span>
+          <span class="furn" aria-hidden="true">${furniture(z)}</span>
+          ${stands}
+        </div>
       </section>`;
     }).join("");
 
     return `
-      <section class="card glass">
+      <section class="card minihome">
         <div class="card-head">
           <div class="card-title">
             <div>
-              <h3>전체 평면도</h3>
-              <p>자리에 앉은 AI를 누르면 지금 하는 일을 볼 수 있어요 · 존을 누르면 그 부서로 이동</p>
+              <h3>🏠 미니룸 <span class="h3-sub">전체 평면도</span></h3>
+              <p>미니미·말풍선을 누르면 자리 상세 · 방 이름을 누르면 그 부서로 이동</p>
             </div>
           </div>
           <div class="panel-actions">
-            <button class="btn btn-line" type="button" data-action="go" data-tab="chat">채팅방 열기</button>
+            <button class="btn btn-blue" type="button" data-action="go" data-tab="chat">채팅방 열기</button>
           </div>
         </div>
-        <div class="plan" style="margin-top:16px">${zones}
+        <div class="plan">${zones}
           <div class="lounge">
             <span class="l-ico" aria-hidden="true">☕</span>
-            <span>오늘의 협업 — <b>수-비스</b>가 만든 식단 리포트 초안을 <b>뮤즈</b>가 카드뉴스로 옮기는 중</span>
-            <span class="l-tag">라운지 · 12월 17일</span>
+            <span class="l-txt">오늘의 협업 — <b>수-비스</b>가 만든 식단 리포트 초안을 <b>뮤즈</b>가 카드뉴스로 옮기는 중</span>
+            <span class="l-tag">라운지 · ${dateFmt()}</span>
           </div>
         </div>
       </section>`;
   }
 
-  /* ── 뷰: 채팅 ──────────────────────────────────────────── */
+  /* ── 뷰: 사내 채팅방 (방명록 · 일촌평) ────────────────── */
   function viewChat() {
     const msgs = state.messages.map((m) => {
       const a = assistantOf(m.sender);
@@ -266,7 +658,7 @@
         <div class="bubble-wrap">
           <div class="who">${esc(a.name)}${me ? "" : `<span class="badge">${esc(a.role.split(" · ")[1] || "AI")}</span>`}</div>
           <div class="bubble">${esc(m.text)}</div>
-          <div class="time">${timeFmt(m.at)}</div>
+          <div class="time">${stampFmt(m.at)}</div>
         </div>
       </article>`;
     }).join("");
@@ -279,12 +671,12 @@
       <button class="chip" type="button" data-action="chip" data-text="${esc(c)}">${esc(c)}</button>`).join("");
 
     return `
-      <section class="card glass chat">
+      <section class="card guestbook">
         <div class="card-head">
           <div class="card-title">
-            <div class="hash" aria-hidden="true">#</div>
+            <div class="gb-stamp" aria-hidden="true">💬</div>
             <div>
-              <h3>soo-tudio</h3>
+              <h3>사내 채팅방 <span class="h3-sub">일촌평 · 방명록</span></h3>
               <div class="chat-meta">
                 <span>오피스 멤버 4명</span><span class="m-dot">·</span>
                 <span>대표 수현 · 비서 3명</span><span class="m-dot">·</span>
@@ -295,15 +687,16 @@
           <span class="chat-live"><span class="live-dot"></span>실시간</span>
         </div>
 
-        <div class="divider">오늘 · ${dateFmt()}</div>
+        <div class="divider">오늘 · ${dateFmt()} · ${state.messages.length}개</div>
 
         <div class="msg-list" id="msg-list">${msgs || '<p class="empty-note">아직 대화가 없어요. 첫 메모를 남겨보세요.</p>'}</div>
 
         <div class="composer">
+          <p class="composer-t">✎ 일촌평 남기기</p>
           <div class="senders" role="group" aria-label="보내는 사람">${senders}</div>
           <div class="chips">${chips}</div>
           <div class="input-row">
-            <textarea id="msg-input" rows="1" placeholder="선택한 직원/대표님 이름으로 협업 메모를 남기세요"
+            <textarea id="msg-input" rows="1" placeholder="협업 메모를 남겨보세요"
               aria-label="메시지">${esc(draft)}</textarea>
             <button class="send" type="button" data-action="send">올리기</button>
           </div>
@@ -318,18 +711,14 @@
         aria-label="${t.done ? "완료 취소" : "완료 처리"}" aria-pressed="${t.done}">${t.done ? "✓" : ""}</button>
       <div class="task-body">
         <div class="task-title">${esc(t.title)}</div>
-        <div class="task-foot">${ownerTag(t.owner)}<span class="tag" style="background:rgba(250,247,255,.9)">${timeFmt(t.at)}</span></div>
+        <div class="task-foot">${ownerTag(t.owner)}<span class="tag">${timeFmt(t.at)}</span></div>
       </div>
       <button class="del" type="button" data-action="del-task" data-id="${t.id}" aria-label="삭제">✕</button>
     </div>`;
   }
 
   function memoHTML(m) {
-    return `<div class="memo">
-      <div class="m-top">${ownerTag(m.by)}<span>${timeFmt(m.at)}</span></div>
-      ${esc(m.text)}
-      <button class="del" type="button" data-action="del-memo" data-id="${m.id}" aria-label="메모 삭제">✕</button>
-    </div>`;
+    return `<div class="memo"><div class="m-top">${ownerTag(m.by)}<span>${stampFmt(m.at)}</span></div>${esc(m.text)}<button class="del" type="button" data-action="del-memo" data-id="${m.id}" aria-label="메모 삭제">✕</button></div>`;
   }
 
   function viewZone(zoneId) {
@@ -345,12 +734,12 @@
 
     const ownerRow = members.map((id) => `
       <span class="owner">${avatar(id)}${esc(ASSISTANTS[id].name)}
-        <span style="color:var(--muted-2)">·</span>
-        <span style="color:${isWorking(id) || id === "me" ? "#4c9e7c" : "#a99fbb"}">${id === "me" ? "근무 중" : (isWorking(id) ? "일하는 중" : "대기 중")}</span>
+        <span class="owner-sep">·</span>
+        <span class="owner-st ${isWorking(id) || id === "me" ? "on" : "off"}">${id === "me" ? "근무 중" : (isWorking(id) ? "일하는 중" : "대기 중")}</span>
       </span>`).join("");
 
     const summary = zoneId === "ceo" ? `
-      <div class="summary-grid" style="margin-bottom:16px">
+      <div class="summary-grid">
         <div class="sum-item"><div class="k">오늘 결정할 것</div><div class="v">${todo.filter((t) => t.owner === "me").length}건</div></div>
         <div class="sum-item"><div class="k">AI가 올린 확인 요청</div><div class="v">${state.memos.length}건</div></div>
         <div class="sum-item"><div class="k">오늘 마감</div><div class="v small">식단 리포트 · 숨고 문구</div></div>
@@ -358,7 +747,7 @@
 
     return `
       <section class="board-grid">
-        <div class="board glass">
+        <div class="board">
           <div class="board-head">
             <span class="z-emoji" aria-hidden="true">${z.emoji}</span>
             <h3>${esc(z.name)}</h3>
@@ -379,11 +768,10 @@
           </div>
         </div>
 
-        <aside class="card glass">
+        <aside class="card memo-card">
           <div class="card-title-row">
             <h4>협업 메모</h4>
-            <button class="mini" type="button" data-action="add-memo" data-zone="${zoneId}"
-              style="border:0;background:none;font-family:inherit;cursor:pointer;color:var(--violet-ink);font-weight:700">+ 새 메모</button>
+            <button class="mini-link" type="button" data-action="add-memo" data-zone="${zoneId}">+ 새 메모</button>
           </div>
           <div class="memo-list">
             ${memos.length ? memos.map(memoHTML).join("") : '<p class="empty-note">이 부서에 남겨진 메모가 없어요.</p>'}
@@ -392,8 +780,36 @@
       </section>`;
   }
 
+  /* ── 프로필 미니룸 스테이지: 수현 + AI 전원 + 말풍선 ──── */
+  const STAGE_IDS = ["me"].concat(AI_IDS);
+
+  function stageCastItem(id) {
+    const a = assistantOf(id);
+    const me = id === "me";
+    const working = isWorking(id);
+    const name = me ? "수현" : a.name;
+    const st = stateTextOf(id);
+    const speech = speechOf(id);
+    const aria = `${name} · ${st} · ${speech} — 눌러서 자리 열기`;
+    return `<button class="cast-item cast-${id} ${working ? "is-working" : "is-idle"}" type="button"
+        data-action="open-desk" data-id="${id}" aria-label="${esc(aria)}" title="${esc(aria)}">
+      <span class="cast-bubble px-bubble"><span class="px-bubble-tx">${esc(speech)}</span></span>
+      <span class="cast-char">${pixelPerson(id)}</span>
+      <span class="cast-tag">${esc(name)}</span>
+      <span class="cast-st"><i aria-hidden="true"></i>${esc(st)}</span>
+    </button>`;
+  }
+
+  function renderStageCast() {
+    const wrap = $("#stage-cast");
+    if (!wrap) return;
+    wrap.innerHTML = STAGE_IDS.map(stageCastItem).join("");
+  }
+
   /* ── 렌더 전체 ─────────────────────────────────────────── */
   function render() {
+    renderStageCast();
+
     $("#metrics").innerHTML = renderMetrics();
     $("#pills").innerHTML = renderPills();
     $("#tabs").innerHTML = renderTabs();
@@ -405,10 +821,16 @@
 
     $("#panel-note").textContent = `${state.tasks.filter((t) => !t.done).length}건 진행 중 · ${backend.label}`;
     $("#foot-mode").textContent = backend.label;
+    renderCounters();
 
     if (activeTab === "chat") {
       const list = $("#msg-list");
-      if (list) list.scrollTop = list.scrollHeight;
+      if (list) {
+        const toBottom = () => { list.scrollTop = list.scrollHeight; };
+        toBottom();
+        requestAnimationFrame(toBottom);
+        setTimeout(toBottom, 80);
+      }
       const ta = $("#msg-input");
       if (ta) ta.addEventListener("input", onDraft);
     }
@@ -432,6 +854,8 @@
     activeTab = tab;
     draft = "";
     render();
+    const v = $("#view");
+    if (v && !finePointer()) v.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   /* ── 토스트 ───────────────────────────────────────────── */
@@ -444,11 +868,49 @@
     toastT = setTimeout(() => { el.hidden = true; }, 2200);
   }
 
+  /* ── BGM 미니 플레이어 (장식 · 부드러운 알림음) ─────────── */
+  let audioCtx = null;
+  function chimeBgm() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return; /* AudioContext 미지원 브라우저면 조용히 넘어가요 */
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        const t0 = now + i * 0.17;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.05, t0 + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(t0);
+        o.stop(t0 + 1);
+      });
+    } catch (e) { /* 조용히 무시 */ }
+  }
+
+  function toggleBgm() {
+    bgmOn = !bgmOn;
+    const btn = $("#btn-bgm");
+    if (btn) {
+      btn.setAttribute("aria-pressed", String(bgmOn));
+      const icon = btn.querySelector(".bgm-icon");
+      if (icon) icon.textContent = bgmOn ? "❚❚" : "▶";
+    }
+    if (bgmOn) { chimeBgm(); toast("🎵 수현의 출근길.mp3"); }
+    else toast("BGM 일시정지");
+  }
+
   /* ── 모달 ─────────────────────────────────────────────── */
-  function openModal(html) {
+  function openModal(html, opts = {}) {
     $("#modal-body").innerHTML = html;
     $("#modal-wrap").hidden = false;
     document.body.style.overflow = "hidden";
+    if (opts.noFocus) return;
     const first = $("#modal-body input, #modal-body textarea, #modal-body select");
     if (first) setTimeout(() => first.focus({ preventScroll: true }), 60);
   }
@@ -508,13 +970,11 @@ Content-Type: application/json
       <p class="m-sub" style="margin-top:8px">엔드포인트는 Firebase Functions 를 배포한 뒤 본인 주소로 바꿔 쓰면 됩니다. Firestore 문서는 <b>sootudio/office</b> 하나에 상태 전체가 들어가요.</p>
 
       <p class="panel-sub-t">3 · 보안 규칙 (시작용)</p>
-      <pre class="code-box"><button class="copy" type="button" data-action="copy" data-copy="rules">복사</button><code>${esc(`match /sootudio/{doc} {
-  allow read, write: if request.time < timestamp.date(2027, 1, 1);
-}`)}</code></pre>
+      <pre class="code-box"><button class="copy" type="button" data-action="copy" data-copy="rules">복사</button><code>${esc(`match /sootudio/{doc} {\n  allow read, write: if request.time < timestamp.date(2027, 1, 1);\n}`)}</code></pre>
 
       <div class="modal-actions">
         <button class="btn btn-line" type="button" data-close="modal">닫기</button>
-        <button class="btn btn-solid" type="button" data-action="copy" data-copy="cfg">설정 복사하기</button>
+        <button class="btn btn-blue" type="button" data-action="copy" data-copy="cfg">설정 복사하기</button>
       </div>
       <textarea id="__cfg-store" hidden>${esc(snippet)}</textarea>
       <textarea id="__rest-store" hidden>${esc(rest)}</textarea>
@@ -551,7 +1011,7 @@ Content-Type: application/json
         </div>
         <div class="modal-actions">
           <button class="btn btn-line" type="button" data-close="modal">취소</button>
-          <button class="btn btn-solid" type="submit">추가하기</button>
+          <button class="btn btn-blue" type="submit">추가하기</button>
         </div>
       </form>
     `);
@@ -589,7 +1049,7 @@ Content-Type: application/json
         </div>
         <div class="modal-actions">
           <button class="btn btn-line" type="button" data-close="modal">취소</button>
-          <button class="btn btn-solid" type="submit">남기기</button>
+          <button class="btn btn-blue" type="submit">남기기</button>
         </div>
       </form>
     `);
@@ -612,18 +1072,19 @@ Content-Type: application/json
         <h3>새 AI 들이기</h3>
         <p class="m-sub">자리는 비워뒀어요. 뮤즈를 설치하면 콘텐츠팀 두 번째 자리로 바로 들어옵니다.</p>
         <div class="ai-list">
-          <div class="ai-row"><span class="avatar muse" aria-hidden="true">M<span class="st"></span></span>
+          <div class="ai-row"><span class="avatar muse" aria-hidden="true">${pixelPerson("muse")}<span class="st"></span></span>
             <div><div class="a-name">뮤즈 (Muse)</div><div class="a-how">설치 후 AI 연동에서 REST 엔드포인트만 넣으면 자동으로 등록돼요.</div></div></div>
         </div>
         <div class="modal-actions">
           <button class="btn btn-line" type="button" data-close="modal">닫기</button>
-          <button class="btn btn-solid" type="button" data-action="connect">AI 연동 설정 보기</button>
-        </div>`);
+          <button class="btn btn-blue" type="button" data-action="connect">AI 연동 설정 보기</button>
+        </div>`, { noFocus: true });
       return;
     }
     const a = assistantOf(id);
     const mine = state.tasks.filter((t) => t.owner === id);
-    const st = id === "me" ? "근무 중" : (isWorking(id) ? "일하는 중" : "대기 중");
+    const st = stateTextOf(id);
+    const taskNow = taskOf(id) || (id === "me" ? "" : "지시 대기 중");
     openModal(`
       <h3>${esc(a.name)}</h3>
       <p class="m-sub">${esc(a.role)} · ${esc(st)} · ${esc(ZONES[a.zone].name)}</p>
@@ -631,9 +1092,17 @@ Content-Type: application/json
         ${avatar(id)}
         <div class="c-body">
           <div class="c-t">지금 하는 일</div>
-          <div class="c-d">${esc(id === "me" ? "오늘 오후: 숨고 견적 확인 · 평촌 매물 3건 비교" : (taskOf(id) || "지시 대기 중"))}</div>
+          <div class="c-d">${esc(taskNow)}</div>
         </div>
       </div>
+      <form id="form-tasknow" class="tasknow-form">
+        <label class="tasknow-l" for="f-tasknow">지금 하는 일 바꾸기 <span>— 저장하면 말풍선도 바로 바뀌어요</span></label>
+        <div class="tasknow-row">
+          <input id="f-tasknow" type="text" name="task" maxlength="70" autocomplete="off"
+            value="${esc(taskNow)}" placeholder="예: 12월 식단 리포트 초안 작성 중" />
+          <button class="btn btn-blue" type="submit">저장</button>
+        </div>
+      </form>
       <p class="panel-sub-t">맡은 업무 · ${mine.filter((t) => !t.done).length}건 진행 중</p>
       <div class="task-group">
         ${mine.length ? mine.map(taskHTML).join("") : '<p class="empty-note">배정된 업무가 없어요.</p>'}
@@ -643,7 +1112,20 @@ Content-Type: application/json
         <button class="btn btn-line" type="button" data-close="modal">닫기</button>
         <button class="btn btn-pink" type="button" data-action="add-task" data-zone="${a.zone}">+ 업무 추가</button>
       </div>
-    `);
+    `, { noFocus: true });
+    const form = $("#form-tasknow");
+    if (form) form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = e.target.elements.task.value.trim();
+      if (!state.assistants[id]) {
+        state.assistants[id] = { status: id === "me" ? "working" : "idle", task: "" };
+      }
+      state.assistants[id].task = val;
+      persist();
+      render();
+      modalDesk(id);
+      toast(val ? "지금 하는 일을 바꿨어요" : "지금 하는 일을 비웠어요");
+    });
   }
 
   /* ── 이벤트 ───────────────────────────────────────────── */
@@ -656,6 +1138,8 @@ Content-Type: application/json
     const act = el.dataset.action;
 
     if (act === "go") { go(el.dataset.tab); return; }
+
+    if (act === "bgm") { toggleBgm(); return; }
 
     if (act === "toggle-status") {
       const id = el.dataset.id;
@@ -794,6 +1278,8 @@ Content-Type: application/json
   $("#btn-connect").addEventListener("click", modalConnect);
   $("#btn-add-memo").addEventListener("click", () => modalMemo(activeTab in ZONES ? activeTab : "hanip"));
   $("#btn-add-task").addEventListener("click", () => modalTask(activeTab in ZONES ? activeTab : "hanip"));
+  const bgmBtn = $("#btn-bgm");
+  if (bgmBtn) bgmBtn.addEventListener("click", toggleBgm);
 
   /* ── 시계 ─────────────────────────────────────────────── */
   function tickClock() {
@@ -802,7 +1288,7 @@ Content-Type: application/json
     const now = new Date();
     const day = ["일", "월", "화", "수", "목", "금", "토"][now.getDay()];
     const t = now.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
-    el.textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 (${day}) · ${t} · 서울`;
+    el.textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 (${day}) ${t} · 서울`;
   }
   tickClock();
   setInterval(tickClock, 20000);

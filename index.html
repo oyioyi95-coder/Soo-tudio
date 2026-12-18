@@ -4,92 +4,105 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Soo-tudio · 수현의 1인 AI 오피스</title>
-<meta name="description" content="Soo-tudio — 수현의 1인 AI 오피스. 수-비스(피클)·뮤즈·클로드가 함께 일하는 사무실." />
-<meta name="theme-color" content="#f7eefa" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23f4b8d0'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='32' cy='20' rx='7' ry='10'/%3E%3Cellipse cx='32' cy='44' rx='7' ry='10'/%3E%3Cellipse cx='20' cy='32' rx='10' ry='7'/%3E%3Cellipse cx='44' cy='32' rx='10' ry='7'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='6' fill='%23e98bb4'/%3E%3C/svg%3E" />
+<meta name="description" content="Soo-tudio 미니홈피 — 수현이네 AI 오피스. 수-비스(피클)·뮤즈·클로드가 함께 일하는 미니룸." />
+<meta name="theme-color" content="#b8cfe0" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b8cfe0'/%3E%3Crect x='8' y='10' width='48' height='40' rx='4' fill='%23ffffff'/%3E%3Crect x='14' y='16' width='36' height='4' fill='%233b7fb6'/%3E%3Crect x='14' y='24' width='24' height='3' fill='%23c9dae8'/%3E%3Crect x='14' y='31' width='30' height='3' fill='%23c9dae8'/%3E%3Ccircle cx='46' cy='42' r='5' fill='%23e2789f'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<div class="sky" aria-hidden="true">
-  <span class="orb orb-1"></span>
-  <span class="orb orb-2"></span>
-  <span class="orb orb-3"></span>
-  <span class="orb orb-4"></span>
-</div>
 
-<div class="app">
+<!-- ── 싸이월드 미니홈피 프레임 ───────────────────────────── -->
+<div class="frame">
 
-  <!-- ── 히어로 ─────────────────────────────────────────── -->
-  <header class="hero glass">
-    <div class="hero-inner">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="34" height="34">
-          <g fill="#ffffff" opacity=".96">
-            <ellipse cx="32" cy="19" rx="7.5" ry="11"/>
-            <ellipse cx="32" cy="45" rx="7.5" ry="11"/>
-            <ellipse cx="19" cy="32" rx="11" ry="7.5"/>
-            <ellipse cx="45" cy="32" rx="11" ry="7.5"/>
-          </g>
-          <circle cx="32" cy="32" r="6.5" fill="#f0a8c6"/>
-        </svg>
-      </div>
-      <div class="hero-text">
-        <p class="eyebrow">SOO&nbsp;·&nbsp;TUDIO</p>
-        <h1>Soo-tudio</h1>
-        <p class="hero-sub">수현의 1인 AI 오피스 · 수-비스(피클)·뮤즈·클로드가 함께 일하고 있어요</p>
-      </div>
-      <div class="hero-side">
-        <span class="live-badge" id="live-badge">
-          <span class="live-dot"></span>
-          근무 중 · <b>대표 수현</b> + AI 비서 3명 <span class="paw">🐾</span>
-        </span>
-        <p class="hero-clock" id="hero-clock"></p>
-      </div>
+  <header class="topbar">
+    <p class="counters" aria-label="미니홈피 기록 수">
+      <span class="c-k">TODAY</span> <b id="cnt-today">0</b>
+      <span class="c-bar" aria-hidden="true">|</span>
+      <span class="c-k">TOTAL</span> <b id="cnt-total">0</b>
+    </p>
+
+    <div class="brand">
+      <p class="brand-kicker">사이좋은 사람들, 수현이네 AI 오피스</p>
+      <h1>Soo-tudio <span class="mini-tag">미니홈피</span> <span class="heart" aria-hidden="true">♥</span></h1>
     </div>
+
+    <button class="bgm" id="btn-bgm" type="button" aria-pressed="false" aria-label="BGM 재생">
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="bgm-txt">🎵 <b>BGM</b> 수현의 출근길.mp3</span>
+      <span class="bgm-icon" aria-hidden="true">▶</span>
+    </button>
   </header>
 
-  <!-- ── AI 비서 현황 ────────────────────────────────────── -->
-  <section class="panel glass" aria-labelledby="panel-title">
-    <div class="panel-head">
-      <div>
-        <h2 id="panel-title">AI 비서 3명이 사무실에 있어요</h2>
-        <p class="panel-note" id="panel-note">오늘의 업무는 자동으로 이어져요 · 로컬 데모 모드</p>
+  <div class="home">
+
+    <!-- ── 왼쪽 프로필 박스 ───────────────────────────────── -->
+    <aside class="profile" aria-label="수현 님 프로필">
+      <p class="today-is">
+        <span class="ti-k">Today is..</span>
+        <span class="ti-v">근무 중 🐾</span>
+      </p>
+
+      <div class="me-stage" id="me-stage" role="group" aria-label="수현과 AI 비서들이 함께 서 있는 미니룸">
+        <span class="stage-wall" aria-hidden="true"></span>
+        <span class="stage-floor" aria-hidden="true"></span>
+        <span class="stage-heart one" aria-hidden="true">♥</span>
+        <span class="stage-heart two" aria-hidden="true">♥</span>
+        <div class="stage-cast" id="stage-cast" role="group" aria-label="수현과 AI 미니미 — 누르면 자리 상세"></div>
       </div>
-      <div class="panel-actions">
-        <button class="btn btn-ghost" id="btn-connect" type="button">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9.5 14.5 14.5 9.5"/><path d="M11 7.5 12.7 5.8a3.9 3.9 0 0 1 5.5 5.5L16.5 13"/><path d="M13 16.5 11.3 18.2a3.9 3.9 0 0 1-5.5-5.5L7.5 11"/></svg>
+
+      <p class="me-name">박수현 <span>@parksuhyeon31</span></p>
+      <p class="me-line">“오늘도 한 칸씩, 사이좋게.”</p>
+
+      <dl class="me-facts">
+        <div><dt>일촌명</dt><dd>수-비스 · 뮤즈 · 클로드</dd></div>
+        <div><dt>상태메시지</dt><dd>한입밸런스 오픈 준비 중</dd></div>
+        <div><dt>지금</dt><dd id="hero-clock">서울</dd></div>
+      </dl>
+
+      <section class="ai-sum" aria-label="AI 비서 현황">
+        <p class="box-t">AI 비서 3명 <span class="box-t-sub" id="panel-note">— · 로컬 데모 모드</span></p>
+        <div class="metrics" id="metrics"></div>
+        <div class="pills" id="pills"></div>
+      </section>
+
+      <div class="quick">
+        <button class="btn btn-line" id="btn-connect" type="button">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9.5 14.5 14.5 9.5"/><path d="M11 7.5 12.7 5.8a3.9 3.9 0 0 1 5.5 5.5L16.5 13"/><path d="M13 16.5 11.3 18.2a3.9 3.9 0 0 1-5.5-5.5L7.5 11"/></svg>
           AI 연동
         </button>
         <button class="btn btn-pink" id="btn-add-memo" type="button">+ 새 메모</button>
-        <button class="btn btn-pink" id="btn-add-task" type="button">+ 업무 추가</button>
+        <button class="btn btn-blue" id="btn-add-task" type="button">+ 업무 추가</button>
       </div>
+
+      <p class="profile-foot">미니홈피 · 수현이네 AI 오피스</p>
+    </aside>
+
+    <!-- ── 오른쪽 종이 페이지 + 폴더 탭 ──────────────────── -->
+    <div class="paper">
+      <main id="view" class="view" role="tabpanel" aria-live="polite"></main>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="미니홈피 보기 전환"></nav>
     </div>
-
-    <div class="metrics" id="metrics"></div>
-    <div class="pills" id="pills"></div>
-  </section>
-
-  <!-- ── 탭 ────────────────────────────────────────────── -->
-  <nav class="tabs" id="tabs" role="tablist" aria-label="오피스 보기 전환"></nav>
-
-  <!-- ── 본문 ───────────────────────────────────────────── -->
-  <main id="view" class="view" role="tabpanel" aria-live="polite"></main>
+  </div>
 
   <footer class="foot">
-    <span>Soo-tudio · 수현의 1인 AI 오피스</span>
+    <span>Soo-tudio 미니홈피</span>
+    <span class="dotsep">·</span>
+    <span>수현의 1인 AI 오피스</span>
     <span class="dotsep">·</span>
     <span id="foot-mode">로컬 데모 모드</span>
     <span class="dotsep">·</span>
-    <a href="https://github.com/oyioyi95-coder/soo-tudio" target="_blank" rel="noreferrer">GitHub</a>
+    <a href="https://github.com/oyioyi95-coder/Soo-tudio" target="_blank" rel="noreferrer">GitHub</a>
+    <span class="dotsep">·</span>
+    <span>웹 버전</span>
   </footer>
 </div>
 
 <!-- ── 모달 ──────────────────────────────────────────────── -->
 <div class="modal-wrap" id="modal-wrap" hidden>
   <div class="modal-scrim" data-close="modal"></div>
-  <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <button class="modal-x" type="button" data-close="modal" aria-label="닫기">✕</button>
     <div id="modal-body"></div>
   </div>
