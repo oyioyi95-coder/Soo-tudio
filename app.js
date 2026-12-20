@@ -64,7 +64,52 @@
     return d.toISOString();
   };
 
+  /* ── 날짜 도우미 (마감일 due: "YYYY-MM-DD", 로컬 시간 기준) ── */
+  const WD_KO = ["일", "월", "화", "수", "목", "금", "토"];
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const todayISO = () => isoOf(new Date());
+  const parseISO = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (isNaN(d) || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return null;
+    return d;
+  };
+  const normalizeDue = (v) => (parseISO(v) ? String(v) : "");
+  const addDaysISO = (iso, n) => {
+    const d = parseISO(iso);
+    if (!d) return iso;
+    d.setDate(d.getDate() + n);
+    return isoOf(d);
+  };
+  const dayNum = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+    if (!m) return null;
+    return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
+  };
+  const diffDaysISO = (a, b) => {
+    const x = dayNum(a), y = dayNum(b);
+    return x == null || y == null ? null : x - y;
+  };
+  const mondayOf = (iso) => {
+    const d = parseISO(iso);
+    if (!d) return iso;
+    const wd = d.getDay(); /* 0=일 … 6=토 → 월요일 시작 */
+    d.setDate(d.getDate() + (wd === 0 ? -6 : 1 - wd));
+    return isoOf(d);
+  };
+  const dowOf = (iso) => {
+    const d = parseISO(iso);
+    return d ? WD_KO[d.getDay()] : "";
+  };
+  const dateShort = (iso) => {
+    const d = parseISO(iso);
+    return d ? `${d.getMonth() + 1}/${d.getDate()}` : "";
+  };
+
   function seed() {
+    const t0 = todayISO();
     return {
       version: 1,
       assistants: {
@@ -74,18 +119,18 @@
         dot: { status: "idle", task: "dot 합류 완료 · 지시 대기 중" }
       },
       tasks: [
-        { id: "t1", title: "12월 셋째 주 인스타 카드뉴스 3편 기획안", zone: "content", owner: "muse", done: false, at: todayAt(9, 20) },
-        { id: "t2", title: "Soo-tudio 첫 화면 시안 정리 · 톤 맞추기", zone: "content", owner: "pickle", done: false, at: todayAt(9, 40) },
-        { id: "t3", title: "블로그 '한입밸런스 오픈 준비기' 초안", zone: "content", owner: "muse", done: true, at: todayAt(9, 5) },
-        { id: "t4", title: "문진표 12건 → 12월 식단 리포트 초안 만들기", zone: "hanip", owner: "pickle", done: false, at: todayAt(8, 55) },
-        { id: "t5", title: "숨고 프로필 문구 3안 중 1안 고르기", zone: "hanip", owner: "me", done: false, at: todayAt(10, 2) },
-        { id: "t6", title: "카카오톡 채널 환영 메시지 다듬기", zone: "hanip", owner: "me", done: false, at: todayAt(10, 3) },
-        { id: "t7", title: "영양 상담 가격표 최종 확정", zone: "hanip", owner: "me", done: false, at: todayAt(10, 4) },
-        { id: "t8", title: "평촌 범계 6억 이하 매물 3건 비교표", zone: "finance", owner: "claude", done: false, at: todayAt(8, 30) },
-        { id: "t9", title: "12월 신한카드 내역 가계부에 반영", zone: "finance", owner: "pickle", done: true, at: todayAt(8, 10) },
-        { id: "t10", title: "디딤돌·보금자리론 2027 조건 변경 뉴스 확인", zone: "finance", owner: "claude", done: false, at: todayAt(8, 35) },
-        { id: "t11", title: "이번 주 결정: 매수 지역 1순위 확정", zone: "ceo", owner: "me", done: false, at: todayAt(9, 0) },
-        { id: "t12", title: "Soo-tudio Firebase 프로젝트 만들기 (연동 준비)", zone: "ceo", owner: "me", done: false, at: todayAt(9, 2) }
+        { id: "t1", title: "12월 셋째 주 인스타 카드뉴스 3편 기획안", zone: "content", owner: "muse", done: false, at: todayAt(9, 20), due: addDaysISO(t0, 1) },
+        { id: "t2", title: "Soo-tudio 첫 화면 시안 정리 · 톤 맞추기", zone: "content", owner: "pickle", done: false, at: todayAt(9, 40), due: t0 },
+        { id: "t3", title: "블로그 '한입밸런스 오픈 준비기' 초안", zone: "content", owner: "muse", done: true, at: todayAt(9, 5), due: t0 },
+        { id: "t4", title: "문진표 12건 → 12월 식단 리포트 초안 만들기", zone: "hanip", owner: "pickle", done: false, at: todayAt(8, 55), due: t0 },
+        { id: "t5", title: "숨고 프로필 문구 3안 중 1안 고르기", zone: "hanip", owner: "me", done: false, at: todayAt(10, 2), due: addDaysISO(t0, 2) },
+        { id: "t6", title: "카카오톡 채널 환영 메시지 다듬기", zone: "hanip", owner: "me", done: false, at: todayAt(10, 3), due: "" },
+        { id: "t7", title: "영양 상담 가격표 최종 확정", zone: "hanip", owner: "me", done: false, at: todayAt(10, 4), due: addDaysISO(t0, 3) },
+        { id: "t8", title: "평촌 범계 6억 이하 매물 3건 비교표", zone: "finance", owner: "claude", done: false, at: todayAt(8, 30), due: addDaysISO(t0, 1) },
+        { id: "t9", title: "12월 신한카드 내역 가계부에 반영", zone: "finance", owner: "pickle", done: true, at: todayAt(8, 10), due: "" },
+        { id: "t10", title: "디딤돌·보금자리론 2027 조건 변경 뉴스 확인", zone: "finance", owner: "claude", done: false, at: todayAt(8, 35), due: addDaysISO(t0, 4) },
+        { id: "t11", title: "이번 주 결정: 매수 지역 1순위 확정", zone: "ceo", owner: "me", done: false, at: todayAt(9, 0), due: t0 },
+        { id: "t12", title: "Soo-tudio Firebase 프로젝트 만들기 (연동 준비)", zone: "ceo", owner: "me", done: false, at: todayAt(9, 2), due: "" }
       ],
       memos: [
         { id: "m1", zone: "hanip", by: "pickle", text: "숨고 첫 견적 문의 2건 — 둘 다 30대 여성, 다이어트 식단 문의였어요. 답변 템플릿 만들어뒀으니 대표님 확인만 해주세요.", at: todayAt(10, 15) },
@@ -761,16 +806,42 @@
   }
 
   /* ── 뷰: 부서 ──────────────────────────────────────────── */
+
+  /* 마감일(due) 배지 — 오늘 마감 / 마감 지남 / D-n / 날짜 */
+  const isOverdue = (t) => !t.done && !!t.due && diffDaysISO(t.due, todayISO()) < 0;
+  const isDueToday = (t) => !!t.due && t.due === todayISO();
+
+  function dueTagHTML(t) {
+    if (!t.due) return "";
+    const d = parseISO(t.due);
+    if (!d) return "";
+    const n = diffDaysISO(t.due, todayISO());
+    const md = `${d.getMonth() + 1}/${d.getDate()}(${WD_KO[d.getDay()]})`;
+    let label, cls;
+    if (t.done) { label = md; cls = "is-done"; }
+    else if (n === 0) { label = "오늘 마감"; cls = "is-today"; }
+    else if (n < 0) { label = `마감 지남 · ${md}`; cls = "is-over"; }
+    else if (n <= 7) { label = `${md} · D-${n}`; cls = "is-soon"; }
+    else { label = md; cls = "is-later"; }
+    return `<button class="tag due-tag ${cls}" type="button" data-action="edit-due" data-id="${esc(t.id)}" title="마감일 바꾸기 (${esc(t.due)})">📅 ${esc(label)}</button>`;
+  }
+
   function taskHTML(t, opt = {}) {
     const zone = opt.showZone ? zoneTag(t.zone) : "";
-    return `<div class="task ${t.done ? "done" : ""}" data-task="${t.id}">
-      <button class="check" type="button" data-action="toggle-task" data-id="${t.id}"
+    const due = (!opt.hideDue && t.due) ? dueTagHTML(t) : "";
+    const undated = (opt.editDue && !t.due)
+      ? `<button class="tag due-tag is-unset" type="button" data-action="edit-due" data-id="${esc(t.id)}" title="마감일 지정">📅 마감일 지정</button>`
+      : "";
+    const cls = ["task", t.done ? "done" : "", isOverdue(t) ? "is-over" : "", (!t.done && isDueToday(t)) ? "is-today" : ""]
+      .filter(Boolean).join(" ");
+    return `<div class="${cls}" data-task="${esc(t.id)}">
+      <button class="check" type="button" data-action="toggle-task" data-id="${esc(t.id)}"
         aria-label="${t.done ? "완료 취소" : "완료 처리"}" aria-pressed="${t.done}">${t.done ? "✓" : ""}</button>
       <div class="task-body">
         <div class="task-title">${esc(t.title)}</div>
-        <div class="task-foot">${zone}${ownerTag(t.owner)}<span class="tag">${timeFmt(t.at)}</span></div>
+        <div class="task-foot">${due}${undated}${zone}${ownerTag(t.owner)}${opt.compact ? "" : `<span class="tag">${timeFmt(t.at)}</span>`}</div>
       </div>
-      <button class="del" type="button" data-action="del-task" data-id="${t.id}" aria-label="삭제">✕</button>
+      <button class="del" type="button" data-action="del-task" data-id="${esc(t.id)}" aria-label="삭제">✕</button>
     </div>`;
   }
 
@@ -779,21 +850,25 @@
     return `<div class="memo"><div class="m-top">${zone}${ownerTag(m.by)}<span>${stampFmt(m.at)}</span></div>${esc(m.text)}<button class="del" type="button" data-action="del-memo" data-id="${m.id}" aria-label="메모 삭제">✕</button></div>`;
   }
 
-  /* 요약 칸 · 상세 모달 공통 — 진행 중(미완료) 업무 */
-  const undoneTasks = () => state.tasks.filter((t) => !t.done);
   /* AI 비서가 올린 메모(확인 요청) */
   const aiMemos = () => state.memos.filter((m) => m.by !== "me");
   const timeMs = (x) => { const t = new Date(x.at).getTime(); return isNaN(t) ? 0 : t; };
   const byNewest = (a, b) => timeMs(b) - timeMs(a);
 
+  /* 오늘(YYYY-MM-DD) 마감인 미완료 업무 */
+  function todayDueTasks() {
+    const today = todayISO();
+    return state.tasks.filter((t) => !t.done && t.due === today);
+  }
+
   function zoneSummaryHTML(zoneId) {
     if (zoneId !== "ceo") return "";
     const decide = state.tasks.filter((t) => t.zone === "ceo" && t.owner === "me" && !t.done);
     const requests = aiMemos();
-    const due = undoneTasks();
+    const due = todayDueTasks();
     const lead = due.slice(0, 2).map((t) => t.title).join(" · ");
     const more = due.length > 2 ? ` 외 ${due.length - 2}건` : "";
-    const dueTitles = due.length ? esc(lead + more) : "미완료 업무가 없어요";
+    const dueTitles = due.length ? esc(lead + more) : "오늘 마감 없음";
     return `
       <div class="summary-grid">
         <button class="sum-item" type="button" data-action="open-summary" data-kind="decide"
@@ -808,7 +883,7 @@
           <span class="k">AI가 올린 확인 요청</span>
           <span class="v">${requests.length}건</span>
         </button>
-        <button class="sum-item sum-wide" type="button" data-action="open-summary" data-kind="due"
+        <button class="sum-item sum-wide ${due.length ? "has-due" : ""}" type="button" data-action="open-summary" data-kind="due"
           aria-label="오늘 마감 ${due.length}건 — 눌러서 보기">
           <span class="go" aria-hidden="true">›</span>
           <span class="k">오늘 마감</span>
@@ -816,6 +891,98 @@
           <span class="v-titles">${dueTitles}</span>
         </button>
       </div>`;
+  }
+
+  /* ── 대표실 위클리 플래너 (월~일 7일 · 마감일 due 기준) ── */
+  let plannerOffset = 0; /* 0 = 이번 주, -1 = 지난 주, +1 = 다음 주 */
+
+  function showWeekOf(dueISO) {
+    const dueMon = mondayOf(dueISO);
+    if (!parseISO(dueMon)) return;
+    plannerOffset = Math.round(diffDaysISO(dueMon, mondayOf(todayISO())) / 7);
+  }
+
+  function wpTaskHTML(t) {
+    const cls = ["task", "wp-task", t.done ? "done" : "", isOverdue(t) ? "is-over" : ""]
+      .filter(Boolean).join(" ");
+    return `<div class="${cls}" data-task="${esc(t.id)}">
+      <button class="check" type="button" data-action="toggle-task" data-id="${esc(t.id)}"
+        aria-label="${t.done ? "완료 취소" : "완료 처리"}" aria-pressed="${t.done}">${t.done ? "✓" : ""}</button>
+      <div class="task-body">
+        <div class="task-title">${esc(t.title)}</div>
+        <div class="task-foot">${zoneTag(t.zone)}${ownerTag(t.owner)}</div>
+      </div>
+      <button class="del" type="button" data-action="del-task" data-id="${esc(t.id)}" aria-label="삭제">✕</button>
+    </div>`;
+  }
+
+  function weeklyPlannerHTML() {
+    const today = todayISO();
+    const baseMon = mondayOf(today);
+    const weekMon = addDaysISO(baseMon, plannerOffset * 7);
+    const weekSun = addDaysISO(weekMon, 6);
+    const m1 = parseISO(weekMon), m2 = parseISO(weekSun);
+    const rel = plannerOffset === 0 ? "이번 주"
+      : (plannerOffset === -1 ? "지난 주"
+        : (plannerOffset === 1 ? "다음 주"
+          : (plannerOffset < 0 ? `${-plannerOffset}주 전` : `${plannerOffset}주 후`)));
+
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const iso = addDaysISO(weekMon, i);
+      const d = parseISO(iso);
+      const wd = d.getDay();
+      const isToday = iso === today;
+      const isPast = iso < today;
+      const list = state.tasks
+        .filter((t) => t.due === iso)
+        .slice()
+        .sort((a, b) => Number(a.done) - Number(b.done));
+      const items = list.map(wpTaskHTML).join("");
+      const dayLbl = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD_KO[wd]})`;
+      return `<div class="wp-day ${isToday ? "is-today" : ""} ${isPast ? "is-past" : ""} ${wd === 0 ? "is-sun" : (wd === 6 ? "is-sat" : "")}" data-date="${iso}">
+        <button class="wp-day-head" type="button" data-action="add-task-due" data-zone="ceo" data-due="${iso}"
+          aria-label="${dayLbl}에 업무 추가 — ${list.length}건">
+          <span class="wp-dow">${WD_KO[wd]}</span>
+          <span class="wp-date">${d.getMonth() + 1}/${d.getDate()}</span>
+          ${isToday ? '<span class="wp-today-chip">오늘</span>' : ""}
+          <span class="wp-add" aria-hidden="true">+ 추가</span>
+        </button>
+        <div class="wp-day-body">
+          ${items || `<button class="wp-empty" type="button" data-action="add-task-due" data-zone="ceo" data-due="${iso}">+ 업무 추가</button>`}
+          ${items ? `<button class="wp-more" type="button" data-action="add-task-due" data-zone="ceo" data-due="${iso}" aria-label="${dayLbl}에 업무 추가">+ 추가</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+
+    const undated = state.tasks.filter((t) => !t.done && !t.due);
+    const weekCount = state.tasks.filter((t) => !t.done && t.due >= weekMon && t.due <= weekSun).length;
+
+    return `
+      <section class="card weekly-planner" aria-label="위클리 플래너">
+        <div class="wp-head">
+          <div class="wp-title">
+            <h3>📅 위클리 플래너 <span class="h3-sub">월~일 · 마감일 기준</span></h3>
+            <p class="wp-range">${m1.getMonth() + 1}월 ${m1.getDate()}일(월) ~ ${m2.getMonth() + 1}월 ${m2.getDate()}일(일) · <b>${rel}</b> · 이 주 마감 ${weekCount}건</p>
+          </div>
+          <div class="wp-nav" role="group" aria-label="주간 이동">
+            <button class="wp-nav-btn" type="button" data-action="week-nav" data-delta="-1" aria-label="이전 주">‹ 이전 주</button>
+            <button class="wp-nav-btn wp-this" type="button" data-action="week-nav" data-delta="0" aria-pressed="${plannerOffset === 0}">이번 주</button>
+            <button class="wp-nav-btn" type="button" data-action="week-nav" data-delta="1" aria-label="다음 주">다음 주 ›</button>
+          </div>
+        </div>
+        <div class="wp-grid">${days}</div>
+        <div class="wp-undated">
+          <div class="wp-undated-head">
+            <h5>📌 마감일 미정 · ${undated.length}</h5>
+            <span>날짜를 지정하면 위 플래너에 바로 올라와요</span>
+          </div>
+          <div class="task-group">
+            ${undated.length
+              ? undated.map((t) => taskHTML(t, { showZone: true, editDue: true })).join("")
+              : '<p class="empty-note">마감일이 정해지지 않은 업무가 없어요 🌸</p>'}
+          </div>
+        </div>
+      </section>`;
   }
 
   function viewZone(zoneId) {
@@ -836,8 +1003,10 @@
       </span>`).join("");
 
     const summary = zoneSummaryHTML(zoneId);
+    const planner = zoneId === "ceo" ? weeklyPlannerHTML() : "";
 
     return `
+      ${planner}
       <section class="board-grid">
         <div class="board">
           <div class="board-head">
@@ -911,7 +1080,8 @@
     else if (activeTab === "chat") v.innerHTML = viewChat();
     else v.innerHTML = viewZone(activeTab);
 
-    $("#panel-note").textContent = `${state.tasks.filter((t) => !t.done).length}건 진행 중 · ${backend.label}`;
+    const dueToday = todayDueTasks();
+    $("#panel-note").textContent = `${dueToday.length ? "오늘 마감 " + dueToday.length + "건" : "오늘 마감 없음"} · ${backend.label}`;
     $("#foot-mode").textContent = backend.label;
     renderCounters();
 
@@ -1088,10 +1258,10 @@
         sub = "모든 부서 업무예요. 체크로 완료 처리, ✕로 삭제할 수 있어요.";
         empty = "아직 맡긴 업무가 없어요.";
       } else if (kind === "due") {
-        list = undoneTasks();
+        list = todayDueTasks();
         title = "오늘 마감";
-        sub = "아직 끝나지 않은 업무예요. 체크로 완료 처리, ✕로 삭제할 수 있어요.";
-        empty = "미완료 업무가 없어요 🌸";
+        sub = `오늘(${dateFmt()}) 마감인 미완료 업무예요. 체크로 완료 처리, ✕로 삭제할 수 있어요.`;
+        empty = "오늘 마감인 업무가 없어요 🌸";
       } else if (kind === "mine") {
         list = state.tasks.filter((t) => t.owner === "me" && !t.done);
         title = "내 차례";
@@ -1203,15 +1373,17 @@ Content-Type: application/json
     void cfg;
   }
 
-  function modalTask(zoneDefault = "hanip") {
+  function modalTask(zoneDefault = "hanip", dueDefault = "") {
     activeModal = null;
+    const today = todayISO();
+    const dueInit = normalizeDue(dueDefault);
     const zoneOpts = Object.values(ZONES).map((z) =>
       `<option value="${z.id}" ${z.id === zoneDefault ? "selected" : ""}>${esc(z.name)}</option>`).join("");
     const ownerOpts = Object.values(ASSISTANTS).map((a) =>
       `<option value="${a.id}" ${a.id === "me" ? "selected" : ""}>${esc(a.short)}</option>`).join("");
     openModal(`
       <h3 id="modal-title">업무 추가</h3>
-      <p class="m-sub">부서와 담당을 고르면 보드에 바로 쌓여요.</p>
+      <p class="m-sub">부서와 담당, 마감일을 고르면 보드와 위클리 플래너에 바로 쌓여요.</p>
       <form id="form-task">
         <div class="field">
           <label for="f-title">업무</label>
@@ -1228,8 +1400,18 @@ Content-Type: application/json
           </div>
         </div>
         <div class="field">
+          <label for="f-due">마감일 <span class="f-opt">(선택 · 비워두면 ‘마감일 미정’에 모여요)</span></label>
+          <input id="f-due" type="date" name="due" value="${esc(dueInit)}" />
+          <div class="due-quick" role="group" aria-label="마감일 빠른 선택">
+            <button class="chip" type="button" data-action="due-set" data-for="f-due" data-date="${today}">오늘</button>
+            <button class="chip" type="button" data-action="due-set" data-for="f-due" data-date="${addDaysISO(today, 1)}">내일</button>
+            <button class="chip" type="button" data-action="due-set" data-for="f-due" data-date="${addDaysISO(today, 7)}">1주 뒤</button>
+            <button class="chip" type="button" data-action="due-set" data-for="f-due" data-date="">비우기</button>
+          </div>
+        </div>
+        <div class="field">
           <label for="f-note">메모 (선택)</label>
-          <textarea id="f-note" name="note" placeholder="마감이나 참고할 점"></textarea>
+          <textarea id="f-note" name="note" placeholder="참고할 점 (예: 숨고 견적 링크)"></textarea>
         </div>
         <div class="modal-actions">
           <button class="btn btn-line" type="button" data-close="modal">취소</button>
@@ -1242,15 +1424,55 @@ Content-Type: application/json
       const f = e.target.elements;
       const title = f.title.value.trim();
       if (!title) return;
+      const due = normalizeDue(f.due.value);
       state.tasks.unshift({
         id: uid("t"), title, zone: f.zone.value, owner: f.owner.value,
         done: false, at: new Date().toISOString(),
-        note: f.note.value.trim()
+        due, note: f.note.value.trim()
       });
       persist();
       closeModal();
+      if (due) showWeekOf(due);
       render();
-      toast("업무를 추가했어요");
+      toast(due ? `업무를 추가했어요 · 마감 ${dateShort(due)}(${dowOf(due)})` : "업무를 추가했어요 (마감일 미정)");
+    });
+  }
+
+  /* 마감일 지정 · 변경 모달 */
+  function modalDue(taskId) {
+    const t = state.tasks.find((x) => x.id === taskId);
+    if (!t) return;
+    activeModal = { fn: () => modalDue(taskId) };
+    const today = todayISO();
+    openModal(`
+      <h3 id="modal-title">마감일 ${t.due ? "바꾸기" : "지정"}</h3>
+      <p class="m-sub">${esc(t.title)}</p>
+      <form id="form-due">
+        <div class="field">
+          <label for="f-due-edit">마감일 <span class="f-opt">(비워두면 ‘마감일 미정’으로 돌아가요)</span></label>
+          <input id="f-due-edit" type="date" name="due" value="${esc(normalizeDue(t.due))}" />
+          <div class="due-quick" role="group" aria-label="마감일 빠른 선택">
+            <button class="chip" type="button" data-action="due-set" data-for="f-due-edit" data-date="${today}">오늘</button>
+            <button class="chip" type="button" data-action="due-set" data-for="f-due-edit" data-date="${addDaysISO(today, 1)}">내일</button>
+            <button class="chip" type="button" data-action="due-set" data-for="f-due-edit" data-date="${addDaysISO(today, 7)}">1주 뒤</button>
+            <button class="chip" type="button" data-action="due-set" data-for="f-due-edit" data-date="">비우기</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-line" type="button" data-close="modal">취소</button>
+          <button class="btn btn-blue" type="submit">저장</button>
+        </div>
+      </form>
+    `);
+    $("#form-due").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = normalizeDue(e.target.elements.due.value);
+      t.due = val;
+      persist();
+      closeModal();
+      if (val) showWeekOf(val);
+      render();
+      toast(val ? `마감일을 ${dateShort(val)}(${dowOf(val)})로 정했어요` : "마감일을 비웠어요 (마감일 미정)");
     });
   }
 
@@ -1365,7 +1587,14 @@ Content-Type: application/json
     if (closer) { closeModal(); return; }
 
     const el = e.target.closest("[data-action]");
-    if (!el) return;
+    if (!el) {
+      /* 위클리 플래너: 날짜 칸의 빈 곳을 눌러도 그 날짜로 업무 추가 */
+      const day = e.target.closest(".wp-day[data-date]");
+      if (day && !e.target.closest("button, a, input, textarea, select, .wp-task")) {
+        modalTask("ceo", day.dataset.date);
+      }
+      return;
+    }
     const act = el.dataset.action;
 
     if (act === "go") { go(el.dataset.tab); return; }
@@ -1411,7 +1640,20 @@ Content-Type: application/json
 
     if (act === "open-summary") { modalSummary(el.dataset.kind); return; }
     if (act === "open-desk") { modalDesk(el.dataset.id); return; }
-    if (act === "add-task") { modalTask(el.dataset.zone || "hanip"); return; }
+    if (act === "add-task") { modalTask(el.dataset.zone || "hanip", el.dataset.due || ""); return; }
+    if (act === "add-task-due") { modalTask(el.dataset.zone || "ceo", el.dataset.due || ""); return; }
+    if (act === "edit-due") { modalDue(el.dataset.id); return; }
+    if (act === "due-set") {
+      const inp = $("#" + el.dataset.for);
+      if (inp) { inp.value = el.dataset.date || ""; inp.focus && inp.focus({ preventScroll: true }); }
+      return;
+    }
+    if (act === "week-nav") {
+      const d = Number(el.dataset.delta) || 0;
+      plannerOffset = d === 0 ? 0 : plannerOffset + d;
+      render();
+      return;
+    }
     if (act === "add-memo") { modalMemo(el.dataset.zone || "hanip"); return; }
     if (act === "connect") { modalConnect(); return; }
 
@@ -1538,7 +1780,9 @@ Content-Type: application/json
     return {
       version: 1,
       assistants,
-      tasks: Array.isArray(data.tasks) ? data.tasks : base.tasks,
+      tasks: Array.isArray(data.tasks)
+        ? data.tasks.map((t) => (t && typeof t === "object" ? Object.assign({}, t, { due: normalizeDue(t.due) }) : t))
+        : base.tasks,
       memos: Array.isArray(data.memos) ? data.memos : base.memos,
       messages: Array.isArray(data.messages) ? data.messages : base.messages
     };

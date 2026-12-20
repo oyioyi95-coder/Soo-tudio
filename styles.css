@@ -172,7 +172,12 @@ button { font-family: inherit; }
 .sum-item:focus-visible,
 .note-btn:focus-visible,
 .sum-act:focus-visible,
-.bgm:focus-visible {
+.bgm:focus-visible,
+.due-tag:focus-visible,
+.wp-nav-btn:focus-visible,
+.wp-day-head:focus-visible,
+.wp-empty:focus-visible,
+.wp-more:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
   border-radius: 6px;
@@ -1788,6 +1793,131 @@ button { font-family: inherit; }
 .memo:hover .del { opacity: 1; }
 .task .tag.zone-tag { font-size: 8px; }
 
+/* 마감일 배지 (due) */
+.tag.due-tag {
+  font-family: var(--pixel);
+  font-size: 8px;
+  letter-spacing: 0;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color .13s ease, filter .13s ease;
+}
+.tag.due-tag:hover { border-color: var(--blue); filter: brightness(.97); }
+.tag.due-tag.is-today { background: var(--blue-solid); border-color: var(--blue-solid); color: #fff; }
+.tag.due-tag.is-over { background: var(--pink-soft); border-color: var(--pink); color: var(--pink-ink); font-weight: 700; }
+.tag.due-tag.is-soon { background: var(--gold-soft); border-color: var(--gold-line); color: #8a6a1c; }
+.tag.due-tag.is-later { background: var(--paper-2); border-color: var(--line); color: var(--ink-soft); }
+.tag.due-tag.is-done { opacity: .72; text-decoration: line-through; }
+.tag.due-tag.is-unset { background: var(--blue-pale); border: 1px dashed var(--blue); color: var(--blue-ink); }
+@media (prefers-color-scheme: dark) {
+  .tag.due-tag.is-soon { color: #e8c361; }
+}
+
+/* ── 대표실 위클리 플래너 (2단 일자별 카드 → 모바일 1단) ── */
+.weekly-planner { margin-bottom: 10px; display: flex; flex-direction: column; gap: 9px; }
+.wp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.wp-title { min-width: 0; }
+.wp-title h3 { margin: 0; font-family: var(--display); font-size: 16px; font-weight: 400; color: var(--ink); }
+.wp-title p { margin: 3px 0 0; font-size: 10px; line-height: 1.5; color: var(--muted); }
+.wp-title p b { color: var(--pink-ink); font-weight: 700; }
+.wp-nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.wp-nav-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--blue-ink);
+  font-family: var(--pixel);
+  font-size: 9px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background .13s ease, border-color .13s ease;
+}
+.wp-nav-btn:hover { background: var(--blue-pale); border-color: var(--blue); }
+.wp-nav-btn[aria-pressed="true"] { background: var(--blue-solid); border-color: var(--blue-solid); color: #fff; }
+.wp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: start; }
+.wp-day {
+  min-width: 0;
+  min-height: 78px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--paper-2);
+  cursor: pointer;
+  transition: border-color .13s ease, background .13s ease;
+}
+.wp-day:hover { border-color: var(--line); }
+.wp-day.is-past { opacity: .74; }
+.wp-day.is-today { border-color: var(--pink); background: var(--pink-soft); box-shadow: 0 0 0 2px rgba(226, 120, 159, .12); opacity: 1; }
+.wp-day-head {
+  display: flex;
+  align-items: center;
+  gap: 2px 4px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 1px 1px 5px;
+  border: 0;
+  border-bottom: 1px dashed var(--line-soft);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wp-dow { font-family: var(--pixel); font-size: 10px; color: var(--muted); }
+.wp-date { font-family: var(--pixel); font-size: 11px; color: var(--ink); }
+.wp-day.is-sun .wp-dow { color: var(--pink-ink); }
+.wp-day.is-sat .wp-dow { color: var(--blue-ink); }
+.wp-today-chip {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #fff;
+  font-family: var(--pixel);
+  font-size: 8px;
+  line-height: 1.65;
+}
+.wp-add { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--blue); white-space: nowrap; }
+.wp-day-head:hover .wp-add { text-decoration: underline; }
+.wp-day-body { display: flex; flex-direction: column; gap: 4px; padding-top: 5px; }
+.wp-empty {
+  width: 100%;
+  min-height: 34px;
+  border: 1px dashed var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+}
+.wp-empty:hover { color: var(--blue-ink); border-color: var(--blue); background: var(--paper); }
+.wp-more {
+  margin-top: 0;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--blue);
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wp-more:hover { background: var(--blue-pale); }
+.wp-task { padding: 5px 5px 5px 6px; gap: 6px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--paper); }
+.wp-task:hover { background: var(--paper-3); }
+.wp-task .check { width: 16px; height: 16px; border-radius: 4px; margin-top: 0; font-size: 9px; }
+.wp-task .task-title { font-size: 11px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.wp-task .task-foot { gap: 3px; margin-top: 3px; }
+.wp-task .tag { padding: 1px 5px; font-size: 8px; }
+.wp-task .del { padding: 2px 4px; font-size: 11px; opacity: .55; }
+.wp-task .del:hover { opacity: 1; }
+.wp-undated { padding-top: 8px; border-top: 1px dashed var(--line); }
+.wp-undated-head { display: flex; align-items: baseline; gap: 4px 7px; flex-wrap: wrap; margin-bottom: 2px; }
+.wp-undated-head h5 { margin: 0; font-family: var(--pixel); font-size: 9px; font-weight: 400; letter-spacing: .02em; color: var(--pink-ink); }
+.wp-undated-head span { font-size: 9.5px; color: var(--muted); }
+
 /* ── 모달 ──────────────────────────────────────────────── */
 .modal-wrap {
   position: fixed;
@@ -1854,7 +1984,10 @@ button { font-family: inherit; }
 
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
 .field label { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); }
+.field label .f-opt { font-weight: 400; font-size: 9.5px; color: var(--muted); }
+.due-quick { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
 .field input[type="text"],
+.field input[type="date"],
 .field textarea,
 .field select {
   padding: 9px 11px;
@@ -2152,6 +2285,16 @@ button { font-family: inherit; }
   .card, .board { padding: 11px; }
   .zone-head { font-size: 11px; }
   .desk-task { -webkit-line-clamp: 2; }
+  .wp-grid { grid-template-columns: 1fr; gap: 6px; }
+  .wp-day { min-height: 0; padding: 6px 8px 7px; }
+  .wp-empty { min-height: 0; padding: 8px 0; }
+  .wp-more { padding: 4px 0; font-size: 10px; }
+  .wp-task { padding: 5px 4px 5px 5px; }
+  .wp-task .check { width: 17px; height: 17px; font-size: 10px; }
+  .wp-task .task-title { font-size: 11.5px; }
+  .wp-task .del { font-size: 12px; padding: 3px 5px; }
+  .wp-head { gap: 6px; }
+  .wp-nav-btn { padding: 6px 12px; font-size: 9.5px; }
   .input-row { flex-wrap: wrap; }
   .send { width: 100%; }
   .modal { padding: 15px; border-radius: 10px; }
@@ -2168,6 +2311,7 @@ button { font-family: inherit; }
 @media (max-width: 900px) {
   .input-row textarea,
   .field input[type="text"],
+  .field input[type="date"],
   .field textarea,
   .field select,
   .tasknow-row input[type="text"] { font-size: 16px; }
