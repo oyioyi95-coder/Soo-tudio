@@ -60,6 +60,24 @@
   /* 부서 선택 드롭다운·배지용 표기 — 콘텐츠팀은 인스타(content)와 블로그(blog) 둘로 나뉩니다 */
   const zoneLabel = (z) => `${z.emoji} ${z.name}${z.sub ? ` (${z.sub})` : ""}`;
 
+  /* 부서 탭 상단 멤버 칩 — 대표실(ceo)을 뺀 모든 부서에 클로드(claude)가 함께합니다 */
+  const ZONE_MEMBERS = {
+    ceo: ["me"],
+    content: ["muse", "dot", "pickle", "claude"],
+    blog: ["dot", "muse", "claude"],
+    hanip: ["pickle", "me", "claude"],
+    finance: ["claude", "pickle"]
+  };
+
+  /* 미니룸 평면도 방마다 앉는 자리 — 대표실(ceo)만 빼고 네 부서 방 모두에 클로드 자리가 있어요 */
+  const ZONE_DESKS = {
+    ceo: ["me"],
+    content: ["muse", "claude"],
+    blog: ["dot", "claude"],
+    hanip: ["pickle", "claude"],
+    finance: ["claude"]
+  };
+
   const CHIPS = ["오늘 한 일 완료!", "인수인계 확인", "수고했어요 🌸"];
 
   /* ── 초기 데이터 ───────────────────────────────────────── */
@@ -704,7 +722,7 @@
       <button class="mini" type="button" data-action="open-desk" data-id="${id}"
         aria-label="${esc(a.name)} 자리 열기">${pixelPerson(id)}<span class="mini-plate">${esc(a.initial)}</span></button>
       <button class="desk" type="button" data-action="open-desk" data-id="${id}">
-        <span class="desk-name">${esc(a.name)} <span class="role">· ${esc(st)}</span></span>
+        <span class="desk-name">${esc(a.name)} <span class="role"><span class="role-dot">· </span>${esc(st)}</span></span>
         <span class="desk-task">${esc(task)}</span>
       </button>
       <button class="speech px-bubble ${isWorking(id) ? "is-working" : "is-idle"}" type="button" data-action="open-desk" data-id="${id}"
@@ -713,11 +731,11 @@
   }
 
   function viewPlan() {
-    const zoneDesk = { ceo: ["me"], content: ["muse"], blog: ["dot"], hanip: ["pickle"], finance: ["claude"] };
     const zones = Object.keys(ZONES).map((z) => {
-      const stands = (zoneDesk[z] || []).map((id) => standHTML(id)).join("");
+      const desks = ZONE_DESKS[z] || [];
+      const stands = desks.map((id) => standHTML(id)).join("");
       const zs = ZONES[z];
-      return `<section class="zone" data-zone="${z}" aria-label="${esc(zs.name + (zs.sub ? " " + zs.sub : ""))}">
+      return `<section class="zone${desks.length > 1 ? " is-multi" : ""}" data-zone="${z}" aria-label="${esc(zs.name + (zs.sub ? " " + zs.sub : ""))}">
         <button class="zone-head" type="button" data-action="go" data-tab="${z}">
           <span class="z-emoji" aria-hidden="true">${zs.emoji}</span>
           <span class="z-name">${esc(zs.name)}${zs.sub ? ` <span class="z-sub">${esc(zs.sub)}</span>` : ""}</span>
@@ -1189,11 +1207,7 @@
     const done = list.filter((t) => t.done);
     const memos = state.memos.filter((m) => m.zone === zoneId);
 
-    const members = zoneId === "ceo"
-      ? ["me"]
-      : (zoneId === "content" ? ["muse", "dot", "pickle"]
-        : (zoneId === "blog" ? ["dot", "muse"]
-          : (zoneId === "hanip" ? ["pickle", "me"] : ["claude", "pickle"])));
+    const members = ZONE_MEMBERS[zoneId] || [];
 
     const ownerRow = members.map((id) => `
       <span class="owner">${avatar(id)}${esc(ASSISTANTS[id].name)}
@@ -1547,7 +1561,7 @@ Content-Type: application/json
         <div class="ai-row">${avatar("muse")}<div><div class="a-name">뮤즈 (Muse)</div>
           <div class="a-how"><b>연동 완료</b> · Firestore REST 로 생성한 콘텐츠를 같은 사무실로 올려요. 부서는 <code>content</code> (콘텐츠팀 · 인스타).</div></div></div>
         <div class="ai-row">${avatar("claude")}<div><div class="a-name">클로드 (Claude)</div>
-          <div class="a-how"><b>연동 완료</b> · 클로드코드 데스크탑/폰에서 Firestore REST 로 직접 쓰기. 코드·배포 작업은 <code>finance</code>·전체.</div></div></div>
+          <div class="a-how"><b>연동 완료</b> · 클로드코드 데스크탑/폰에서 Firestore REST 로 직접 쓰기. 대표실을 뺀 네 부서(<code>content</code>·<code>blog</code>·<code>hanip</code>·<code>finance</code>) 모두에 배치.</div></div></div>
         <div class="ai-row">${avatar("dot")}<div><div class="a-name">dot (ChatGPT)</div>
           <div class="a-how"><b>연동 완료</b> · Firestore REST 로 조사·리서치 결과를 같은 사무실로 올려요. 부서는 <code>blog</code> (콘텐츠팀 · 블로그).</div></div></div>
       </div>
@@ -1804,7 +1818,7 @@ Content-Type: application/json
           <div class="ai-row">${avatar("muse")}<div><div class="a-name">뮤즈 (Muse)</div>
             <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.muse.zone].name)} · Firestore REST 연동 완료.</div></div></div>
           <div class="ai-row">${avatar("claude")}<div><div class="a-name">클로드 (Claude)</div>
-            <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.claude.zone].name)} · Firestore REST 연동 완료.</div></div></div>
+            <div class="a-how"><b>합류 완료</b> · 재무·집매수 · 콘텐츠팀(인스타·블로그) · 한입밸런스 (대표실 제외) · Firestore REST 연동 완료.</div></div></div>
           <div class="ai-row">${avatar("dot")}<div><div class="a-name">dot (ChatGPT)</div>
             <div class="a-how"><b>합류 완료</b> · ${esc(ZONES[ASSISTANTS.dot.zone].name)} · Firestore REST 연동 완료.</div></div></div>
         </div>

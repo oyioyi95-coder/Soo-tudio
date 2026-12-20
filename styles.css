@@ -1062,8 +1062,8 @@ button { font-family: inherit; }
   gap: 5px;
   min-width: 0;
 }
-/* 콘텐츠팀은 뮤즈·dot 두 자리가 나란히 — 말풍선이 서로 가리지 않게 좌우로 나눠 앉혀요 */
-.zone[data-zone="content"] .room {
+/* 두 자리 이상 앉는 방(콘텐츠팀 인스타·블로그, 한입밸런스)은 자리를 나란히 — 말풍선이 서로 가리지 않게 좌우로 나눠 앉혀요 */
+.zone.is-multi .room {
   flex-direction: row;
   align-items: flex-end;
   justify-content: flex-start;
@@ -1071,8 +1071,20 @@ button { font-family: inherit; }
   min-height: 166px;
   padding-top: 74px;
 }
-.zone[data-zone="content"] .stand { flex: 1 1 0; min-width: 0; }
-.zone[data-zone="content"] .desk-task { word-break: keep-all; overflow-wrap: anywhere; }
+.zone.is-multi .stand { flex: 1 1 0; min-width: 0; }
+.zone.is-multi .desk-task { word-break: keep-all; overflow-wrap: anywhere; }
+/* 좁은 두 자리 책상에서는 이름과 상태를 두 줄로 나눠 상태가 잘리지 않게 */
+.zone.is-multi .desk-name {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.25;
+}
+.zone.is-multi .desk-name .role {
+  display: block;
+  font-size: 8.5px;
+  line-height: 1.2;
+}
+.zone.is-multi .role-dot { display: none; }
 .zone .room { flex: 1; }
 
 .speech {
