@@ -220,6 +220,9 @@
   let sender = "me";
   let backend = { mode: "local", label: "로컬 데모 모드", push: null, info: "" };
   let bgmOn = false;
+  let chatLastId = null;
+  let chatSmoothUntil = 0;
+  const expandedMemos = new Set();   /* 펼쳐 둔 협업 메모 id — 재렌더돼도 유지 */
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -821,7 +824,7 @@
     const msgs = state.messages.map((m) => {
       const a = assistantOf(m.sender);
       const me = m.sender === "me";
-      return `<article class="msg ${me ? "is-me" : ""}">
+      return `<article class="msg ${me ? "is-me" : ""}" data-id="${esc(m.id)}">
         ${avatar(m.sender)}
         <div class="bubble-wrap">
           <div class="who">${esc(a.name)}${me ? "" : `<span class="badge">${esc(a.role.split(" · ")[1] || "AI")}</span>`}</div>
@@ -917,9 +920,40 @@
     </div>`;
   }
 
+  /* 긴 메모는 첫 3줄만 보이고 '펼치기'로 전체를 볼 수 있어요 */
+  const MEMO_PREVIEW_LINES = 3;
+  function isLongMemo(text) {
+    const t = String(text || "").replace(/\s+$/, "");
+    return t.length > 90 || t.split(/\r?\n/).length > MEMO_PREVIEW_LINES;
+  }
+
   function memoHTML(m, opt = {}) {
     const zone = opt.showZone ? zoneTag(m.zone) : "";
-    return `<div class="memo"><div class="m-top">${zone}${ownerTag(m.by)}<span>${stampFmt(m.at)}</span></div>${esc(m.text)}<button class="del" type="button" data-action="del-memo" data-id="${m.id}" aria-label="메모 삭제">✕</button></div>`;
+    const long = isLongMemo(m.text);
+    const open = long && expandedMemos.has(m.id);
+    const toggleCls = (extra) => `memo-toggle${extra ? " " + extra : ""}`;
+    const toggleInner = `<span class="mt-label">${open ? "접기" : "펼치기"}</span><span class="mt-arrow" aria-hidden="true">${open ? "▴" : "▾"}</span>`;
+    const toggleAttrs = `type="button" data-action="toggle-memo" data-id="${esc(m.id)}" aria-expanded="${open}" aria-label="${open ? "메모 접기" : "메모 펼치기"}"`;
+    /* 접힘: 본문 아래 '펼치기 ▾' / 펼침: 맨 위에도 '접기 ▴'가 나타나 긴 메모도 바로 접을 수 있어요 (위 버튼 표시는 CSS가 is-open으로 제어) */
+    const toggleTop = long ? `<button class="${toggleCls("is-top")}" ${toggleAttrs}>${toggleInner}</button>` : "";
+    const toggleBottom = long ? `<button class="${toggleCls("")}" ${toggleAttrs}>${toggleInner}</button>` : "";
+    return `<div class="memo${long ? " is-long" : ""}${open ? " is-open" : ""}" data-memo="${esc(m.id)}"><div class="m-top">${zone}${ownerTag(m.by)}<span>${stampFmt(m.at)}</span></div>${toggleTop}<div class="memo-text">${esc(m.text)}</div>${toggleBottom}<button class="del" type="button" data-action="del-memo" data-id="${esc(m.id)}" aria-label="메모 삭제">✕</button></div>`;
+  }
+
+  /* 펼침/접힘을 화면의 모든 같은 메모(본문 카드·모달)에 바로 반영 */
+  function applyMemoExpanded(id, open) {
+    $$(".memo").forEach((box) => {
+      if (box.dataset.memo !== id) return;
+      box.classList.toggle("is-open", open);
+      box.querySelectorAll(".memo-toggle").forEach((btn) => {
+        btn.setAttribute("aria-expanded", String(open));
+        btn.setAttribute("aria-label", open ? "메모 접기" : "메모 펼치기");
+        const lbl = btn.querySelector(".mt-label");
+        if (lbl) lbl.textContent = open ? "접기" : "펼치기";
+        const arr = btn.querySelector(".mt-arrow");
+        if (arr) arr.textContent = open ? "▴" : "▾";
+      });
+    });
   }
 
   /* AI 비서가 올린 메모(확인 요청) */
@@ -1358,6 +1392,13 @@
     $("#tabs").innerHTML = renderTabs();
 
     const v = $("#view");
+    /* 채팅방을 다시 그리기 전에 스크롤 위치를 기억해 둬요 (위로 올려 읽는 중이면 그 자리 유지) */
+    const prevChat = (() => {
+      if (activeTab !== "chat") return null;
+      const old = $("#msg-list");
+      if (!old) return null;
+      return { top: old.scrollTop, fromBottom: old.scrollHeight - old.scrollTop - old.clientHeight };
+    })();
     if (activeTab === "plan") v.innerHTML = viewPlan();
     else if (activeTab === "chat") v.innerHTML = viewChat();
     else v.innerHTML = viewZone(activeTab);
@@ -1370,10 +1411,27 @@
     if (activeTab === "chat") {
       const list = $("#msg-list");
       if (list) {
-        const toBottom = () => { list.scrollTop = list.scrollHeight; };
-        toBottom();
-        requestAnimationFrame(toBottom);
-        setTimeout(toBottom, 80);
+        const msgs = state.messages;
+        const lastId = msgs.length ? msgs[msgs.length - 1].id : null;
+        const justOpened = !prevChat;               /* 탭 전환·첫 진입 */
+        const hasNew = lastId !== null && lastId !== chatLastId; /* 새 메시지 도착 */
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const jumpToBottom = () => { list.scrollTop = list.scrollHeight; };
+        if (justOpened || hasNew) {
+          if (justOpened || reduce) {
+            jumpToBottom();
+            requestAnimationFrame(jumpToBottom);
+            setTimeout(jumpToBottom, 80);
+          } else {
+            /* 새 메시지는 부드럽게 최신으로 스크롤 (이어진 재렌더에서도 맨 아래 유지) */
+            list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+            chatSmoothUntil = Date.now() + 600;
+          }
+        } else if (prevChat) {
+          if (prevChat.fromBottom <= 48 || Date.now() < chatSmoothUntil) jumpToBottom();
+          else list.scrollTop = prevChat.top;
+        }
+        chatLastId = lastId;
       }
       const ta = $("#msg-input");
       if (ta) ta.addEventListener("input", onDraft);
@@ -2019,8 +2077,18 @@ Content-Type: application/json
     }
 
     if (act === "del-memo") {
+      expandedMemos.delete(el.dataset.id);
       state.memos = state.memos.filter((m) => m.id !== el.dataset.id);
       persist(); render(); refreshModal(); toast("메모를 지웠어요");
+      return;
+    }
+
+    if (act === "toggle-memo") {
+      const id = el.dataset.id;
+      if (!id) return;
+      const open = !expandedMemos.has(id);
+      if (open) expandedMemos.add(id); else expandedMemos.delete(id);
+      applyMemoExpanded(id, open);
       return;
     }
 
