@@ -550,6 +550,10 @@
   }
 
   const ownerTag = (id) => `<span class="tag owner-${esc(id)}">${esc(assistantOf(id).short)}</span>`;
+  const zoneTag = (id) => {
+    const z = ZONES[id];
+    return z ? `<span class="tag zone-tag zone-${esc(z.id)}">${z.emoji} ${esc(z.name)}</span>` : "";
+  };
 
   /* ── 렌더: TODAY / TOTAL ───────────────────────────────── */
   function counts() {
@@ -576,22 +580,30 @@
     const working = AI_IDS.filter(isWorking).length;
     const mine = state.tasks.filter((t) => t.owner === "me" && !t.done).length;
     return `
-      <div class="metric">
-        <div class="num">${working}<small>/${AI_IDS.length}</small></div>
-        <div class="lbl">일하는 중</div>
-      </div>
-      <div class="metric">
-        <div class="num">${state.tasks.length}</div>
-        <div class="lbl">오늘 맡긴 일</div>
-      </div>
-      <div class="metric">
-        <div class="num">${mine}</div>
-        <div class="lbl">내 차례</div>
-      </div>
-      <div class="metric">
-        <div class="num">${state.memos.length}</div>
-        <div class="lbl">협업 메모</div>
-      </div>`;
+      <button class="metric" type="button" data-action="open-summary" data-kind="working"
+        aria-label="일하는 중 ${working}/${AI_IDS.length} — 눌러서 AI 상태 보기">
+        <span class="go" aria-hidden="true">›</span>
+        <span class="num">${working}<small>/${AI_IDS.length}</small></span>
+        <span class="lbl">일하는 중</span>
+      </button>
+      <button class="metric" type="button" data-action="open-summary" data-kind="all"
+        aria-label="오늘 맡긴 일 ${state.tasks.length}건 — 눌러서 전체 업무 보기">
+        <span class="go" aria-hidden="true">›</span>
+        <span class="num">${state.tasks.length}</span>
+        <span class="lbl">오늘 맡긴 일</span>
+      </button>
+      <button class="metric" type="button" data-action="open-summary" data-kind="mine"
+        aria-label="내 차례 ${mine}건 — 눌러서 내 업무 보기">
+        <span class="go" aria-hidden="true">›</span>
+        <span class="num">${mine}</span>
+        <span class="lbl">내 차례</span>
+      </button>
+      <button class="metric" type="button" data-action="open-summary" data-kind="memos"
+        aria-label="협업 메모 ${state.memos.length}건 — 눌러서 전체 메모 보기">
+        <span class="go" aria-hidden="true">›</span>
+        <span class="num">${state.memos.length}</span>
+        <span class="lbl">협업 메모</span>
+      </button>`;
   }
 
   function renderPills() {
@@ -749,20 +761,61 @@
   }
 
   /* ── 뷰: 부서 ──────────────────────────────────────────── */
-  function taskHTML(t) {
+  function taskHTML(t, opt = {}) {
+    const zone = opt.showZone ? zoneTag(t.zone) : "";
     return `<div class="task ${t.done ? "done" : ""}" data-task="${t.id}">
       <button class="check" type="button" data-action="toggle-task" data-id="${t.id}"
         aria-label="${t.done ? "완료 취소" : "완료 처리"}" aria-pressed="${t.done}">${t.done ? "✓" : ""}</button>
       <div class="task-body">
         <div class="task-title">${esc(t.title)}</div>
-        <div class="task-foot">${ownerTag(t.owner)}<span class="tag">${timeFmt(t.at)}</span></div>
+        <div class="task-foot">${zone}${ownerTag(t.owner)}<span class="tag">${timeFmt(t.at)}</span></div>
       </div>
       <button class="del" type="button" data-action="del-task" data-id="${t.id}" aria-label="삭제">✕</button>
     </div>`;
   }
 
-  function memoHTML(m) {
-    return `<div class="memo"><div class="m-top">${ownerTag(m.by)}<span>${stampFmt(m.at)}</span></div>${esc(m.text)}<button class="del" type="button" data-action="del-memo" data-id="${m.id}" aria-label="메모 삭제">✕</button></div>`;
+  function memoHTML(m, opt = {}) {
+    const zone = opt.showZone ? zoneTag(m.zone) : "";
+    return `<div class="memo"><div class="m-top">${zone}${ownerTag(m.by)}<span>${stampFmt(m.at)}</span></div>${esc(m.text)}<button class="del" type="button" data-action="del-memo" data-id="${m.id}" aria-label="메모 삭제">✕</button></div>`;
+  }
+
+  /* 요약 칸 · 상세 모달 공통 — 진행 중(미완료) 업무 */
+  const undoneTasks = () => state.tasks.filter((t) => !t.done);
+  /* AI 비서가 올린 메모(확인 요청) */
+  const aiMemos = () => state.memos.filter((m) => m.by !== "me");
+  const timeMs = (x) => { const t = new Date(x.at).getTime(); return isNaN(t) ? 0 : t; };
+  const byNewest = (a, b) => timeMs(b) - timeMs(a);
+
+  function zoneSummaryHTML(zoneId) {
+    if (zoneId !== "ceo") return "";
+    const decide = state.tasks.filter((t) => t.zone === "ceo" && t.owner === "me" && !t.done);
+    const requests = aiMemos();
+    const due = undoneTasks();
+    const lead = due.slice(0, 2).map((t) => t.title).join(" · ");
+    const more = due.length > 2 ? ` 외 ${due.length - 2}건` : "";
+    const dueTitles = due.length ? esc(lead + more) : "미완료 업무가 없어요";
+    return `
+      <div class="summary-grid">
+        <button class="sum-item" type="button" data-action="open-summary" data-kind="decide"
+          aria-label="오늘 결정할 것 ${decide.length}건 — 눌러서 보기">
+          <span class="go" aria-hidden="true">›</span>
+          <span class="k">오늘 결정할 것</span>
+          <span class="v">${decide.length}건</span>
+        </button>
+        <button class="sum-item" type="button" data-action="open-summary" data-kind="requests"
+          aria-label="AI가 올린 확인 요청 ${requests.length}건 — 눌러서 보기">
+          <span class="go" aria-hidden="true">›</span>
+          <span class="k">AI가 올린 확인 요청</span>
+          <span class="v">${requests.length}건</span>
+        </button>
+        <button class="sum-item sum-wide" type="button" data-action="open-summary" data-kind="due"
+          aria-label="오늘 마감 ${due.length}건 — 눌러서 보기">
+          <span class="go" aria-hidden="true">›</span>
+          <span class="k">오늘 마감</span>
+          <span class="v">${due.length}건</span>
+          <span class="v-titles">${dueTitles}</span>
+        </button>
+      </div>`;
   }
 
   function viewZone(zoneId) {
@@ -782,12 +835,7 @@
         <span class="owner-st ${isWorking(id) || id === "me" ? "on" : "off"}">${id === "me" ? "근무 중" : (isWorking(id) ? "일하는 중" : "대기 중")}</span>
       </span>`).join("");
 
-    const summary = zoneId === "ceo" ? `
-      <div class="summary-grid">
-        <div class="sum-item"><div class="k">오늘 결정할 것</div><div class="v">${todo.filter((t) => t.owner === "me").length}건</div></div>
-        <div class="sum-item"><div class="k">AI가 올린 확인 요청</div><div class="v">${state.memos.length}건</div></div>
-        <div class="sum-item"><div class="k">오늘 마감</div><div class="v small">식단 리포트 · 숨고 문구</div></div>
-      </div>` : "";
+    const summary = zoneSummaryHTML(zoneId);
 
     return `
       <section class="board-grid">
@@ -950,6 +998,8 @@
   }
 
   /* ── 모달 ─────────────────────────────────────────────── */
+  let activeModal = null; /* 모달 안에서 완료/삭제·상태 변경 시 같은 모달을 다시 그리기 위한 기억 */
+
   function openModal(html, opts = {}) {
     $("#modal-body").innerHTML = html;
     $("#modal-wrap").hidden = false;
@@ -962,9 +1012,131 @@
     $("#modal-wrap").hidden = true;
     $("#modal-body").innerHTML = "";
     document.body.style.overflow = "";
+    activeModal = null;
+  }
+  function refreshModal() {
+    if (!activeModal || $("#modal-wrap").hidden !== false) return;
+    const prev = $("#f-tasknow");
+    const keepVal = prev ? prev.value : null;
+    activeModal.fn();
+    if (keepVal !== null) {
+      const el = $("#f-tasknow");
+      if (el) el.value = keepVal;
+    }
+  }
+
+  /* ── 요약 칸 상세 모달 (일하는 중 · 오늘 맡긴 일 · 내 차례 · 협업 메모 · 대표실 요약) ── */
+  function modalSummary(kind) {
+    if (kind === "working") {
+      activeModal = { fn: () => modalSummary("working") };
+      const working = AI_IDS.filter(isWorking).length;
+      const order = AI_IDS.slice().sort((a, b) => Number(isWorking(b)) - Number(isWorking(a)));
+      const rows = order.map((id) => {
+        const a = ASSISTANTS[id];
+        const on = isWorking(id);
+        return `<div class="sum-row ${on ? "is-working" : "is-idle"}">
+          ${avatar(id)}
+          <div class="sum-row-body">
+            <div class="sum-row-top">
+              <span class="a-name">${esc(a.name)}</span>
+              <span class="a-role">${esc(a.role)}</span>
+              <span class="st-pill ${on ? "on" : "off"}">${on ? "일하는 중" : "대기 중"}</span>
+            </div>
+            <div class="a-how">${esc(taskOf(id) || "지시 대기 중")}</div>
+          </div>
+          <button class="btn ${on ? "btn-line" : "btn-blue"} sum-act" type="button"
+            data-action="toggle-status" data-id="${id}">${on ? "대기로" : "일 시작"}</button>
+        </div>`;
+      }).join("");
+      openModal(`
+        <h3 id="modal-title">일하는 중 <span class="h3-sub">${working}/${AI_IDS.length}</span></h3>
+        <p class="m-sub">AI 비서들의 지금 상태와 하는 일이에요. 버튼으로 <b>대기 ↔ 일하는 중</b>을 바꾸면 말풍선과 카드에도 바로 반영돼요.</p>
+        <div class="sum-list">${rows}</div>
+        <div class="modal-actions">
+          <button class="btn btn-line" type="button" data-close="modal">닫기</button>
+        </div>`, { noFocus: true });
+      return;
+    }
+
+    if (kind === "requests" || kind === "memos") {
+      activeModal = { fn: () => modalSummary(kind) };
+      const list = (kind === "requests" ? aiMemos() : state.memos.slice()).sort(byNewest);
+      const title = kind === "requests" ? "AI가 올린 확인 요청" : "협업 메모";
+      const sub = kind === "requests"
+        ? "AI 비서들이 올린 메모예요. 부서와 작성자를 확인하고 ✕로 지울 수 있어요."
+        : "모든 부서의 협업 메모예요. 부서 배지와 작성자를 확인하고 ✕로 지울 수 있어요.";
+      const empty = kind === "requests" ? "AI가 올린 확인 요청이 없어요." : "아직 남겨진 메모가 없어요.";
+      openModal(`
+        <h3 id="modal-title">${esc(title)} <span class="h3-sub">${list.length}건</span></h3>
+        <p class="m-sub">${esc(sub)}</p>
+        <div class="memo-list">
+          ${list.length ? list.map((m) => memoHTML(m, { showZone: true })).join("") : `<p class="empty-note">${empty}</p>`}
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-pink" type="button" data-action="add-memo" data-zone="ceo">+ 새 메모</button>
+          <button class="btn btn-line" type="button" data-close="modal">닫기</button>
+        </div>`, { noFocus: true });
+      return;
+    }
+
+    if (kind === "all" || kind === "due" || kind === "mine" || kind === "decide") {
+      activeModal = { fn: () => modalSummary(kind) };
+      let list, title, sub, empty;
+      if (kind === "all") {
+        list = state.tasks.slice();
+        title = "오늘 맡긴 일";
+        sub = "모든 부서 업무예요. 체크로 완료 처리, ✕로 삭제할 수 있어요.";
+        empty = "아직 맡긴 업무가 없어요.";
+      } else if (kind === "due") {
+        list = undoneTasks();
+        title = "오늘 마감";
+        sub = "아직 끝나지 않은 업무예요. 체크로 완료 처리, ✕로 삭제할 수 있어요.";
+        empty = "미완료 업무가 없어요 🌸";
+      } else if (kind === "mine") {
+        list = state.tasks.filter((t) => t.owner === "me" && !t.done);
+        title = "내 차례";
+        sub = "대표(나)가 처리할 차례인 업무예요. 체크로 완료 처리, ✕로 삭제할 수 있어요.";
+        empty = "내가 처리할 일이 없어요 🌸";
+      } else {
+        list = state.tasks.filter((t) => t.zone === "ceo" && t.owner === "me" && !t.done);
+        title = "오늘 결정할 것";
+        sub = "대표실에서 결정을 기다리는 업무예요. 체크로 완료 처리, ✕로 삭제할 수 있어요.";
+        empty = "오늘 결정할 일이 없어요 🌸";
+      }
+      let badge, body;
+      if (kind === "all") {
+        const todo = list.filter((t) => !t.done);
+        const done = list.filter((t) => t.done);
+        badge = `${todo.length}건 진행 중 · ${list.length}건 전체`;
+        body = `
+          <div class="sum-sec-t">진행 중 · ${todo.length}</div>
+          <div class="task-group">
+            ${todo.length ? todo.map((t) => taskHTML(t, { showZone: true })).join("") : '<p class="empty-note">진행 중인 업무가 없어요.</p>'}
+          </div>
+          <div class="sum-sec-t">완료 · ${done.length}</div>
+          <div class="task-group">
+            ${done.length ? done.map((t) => taskHTML(t, { showZone: true })).join("") : '<p class="empty-note">아직 완료된 업무가 없어요.</p>'}
+          </div>`;
+      } else {
+        badge = `${list.length}건`;
+        body = `<div class="task-group">
+          ${list.length ? list.map((t) => taskHTML(t, { showZone: true })).join("") : `<p class="empty-note">${empty}</p>`}
+        </div>`;
+      }
+      openModal(`
+        <h3 id="modal-title">${esc(title)} <span class="h3-sub">${esc(badge)}</span></h3>
+        <p class="m-sub">${esc(sub)}</p>
+        ${body}
+        <div class="modal-actions">
+          ${kind === "mine" ? '<button class="mini-link sum-more" type="button" data-action="open-summary" data-kind="all">전체 업무 보기 →</button>' : ""}
+          <button class="btn btn-line" type="button" data-close="modal">닫기</button>
+        </div>`, { noFocus: true });
+      return;
+    }
   }
 
   function modalConnect() {
+    activeModal = null;
     const cfg = window.FIREBASE_CONFIG;
     const live = backend.mode !== "local";
     const modeLine = live
@@ -996,7 +1168,7 @@ Content-Type: application/json
 { "title": "12월 식단 리포트 초안", "zone": "hanip", "owner": "pickle" }`;
 
     openModal(`
-      <h3>AI 연동</h3>
+      <h3 id="modal-title">AI 연동</h3>
       <p class="m-sub">수-비스(피클) · 뮤즈 · 클로드 · dot 네 AI가 같은 사무실을 보게 만드는 설정이에요. ${modeLine}</p>
       ${conn}
 
@@ -1032,12 +1204,13 @@ Content-Type: application/json
   }
 
   function modalTask(zoneDefault = "hanip") {
+    activeModal = null;
     const zoneOpts = Object.values(ZONES).map((z) =>
       `<option value="${z.id}" ${z.id === zoneDefault ? "selected" : ""}>${esc(z.name)}</option>`).join("");
     const ownerOpts = Object.values(ASSISTANTS).map((a) =>
       `<option value="${a.id}" ${a.id === "me" ? "selected" : ""}>${esc(a.short)}</option>`).join("");
     openModal(`
-      <h3>업무 추가</h3>
+      <h3 id="modal-title">업무 추가</h3>
       <p class="m-sub">부서와 담당을 고르면 보드에 바로 쌓여요.</p>
       <form id="form-task">
         <div class="field">
@@ -1082,10 +1255,11 @@ Content-Type: application/json
   }
 
   function modalMemo(zoneDefault = "hanip") {
+    activeModal = null;
     const zoneOpts = Object.values(ZONES).map((z) =>
       `<option value="${z.id}" ${z.id === zoneDefault ? "selected" : ""}>${esc(z.name)}</option>`).join("");
     openModal(`
-      <h3>새 메모</h3>
+      <h3 id="modal-title">새 메모</h3>
       <p class="m-sub">부서 보드에 붙는 협업 메모예요. AI에게 남기는 지시도 여기에 쓰면 돼요.</p>
       <form id="form-memo">
         <div class="field">
@@ -1116,9 +1290,10 @@ Content-Type: application/json
   }
 
   function modalDesk(id) {
+    activeModal = { fn: () => modalDesk(id) };
     if (id === "__invite") {
       openModal(`
-        <h3>새 AI 들이기</h3>
+        <h3 id="modal-title">새 AI 들이기</h3>
         <p class="m-sub">나중에 새로운 AI 팀원을 더 들일 때 쓰는 예비 자리예요.</p>
         <div class="ai-list">
           <div class="ai-row">${avatar("pickle")}<div><div class="a-name">수-비스 (피클)</div>
@@ -1142,7 +1317,7 @@ Content-Type: application/json
     const st = stateTextOf(id);
     const taskNow = taskOf(id) || (id === "me" ? "" : "지시 대기 중");
     openModal(`
-      <h3>${esc(a.name)}</h3>
+      <h3 id="modal-title">${esc(a.name)}</h3>
       <p class="m-sub">${esc(a.role)} · ${esc(st)} · ${esc(ZONES[a.zone].name)}</p>
       <div class="conn local">
         ${avatar(id)}
@@ -1161,7 +1336,7 @@ Content-Type: application/json
       </form>
       <p class="panel-sub-t">맡은 업무 · ${mine.filter((t) => !t.done).length}건 진행 중</p>
       <div class="task-group">
-        ${mine.length ? mine.map(taskHTML).join("") : '<p class="empty-note">배정된 업무가 없어요.</p>'}
+        ${mine.length ? mine.map((t) => taskHTML(t, { showZone: true })).join("") : '<p class="empty-note">배정된 업무가 없어요.</p>'}
       </div>
       <div class="modal-actions">
         ${id === "me" ? "" : `<button class="btn btn-ghost" type="button" data-action="toggle-status" data-id="${id}">${isWorking(id) ? "대기로 바꾸기" : "일 시작하기"}</button>`}
@@ -1201,8 +1376,7 @@ Content-Type: application/json
       const id = el.dataset.id;
       if (!state.assistants[id]) return;
       state.assistants[id].status = isWorking(id) ? "idle" : "working";
-      persist(); render();
-      if ($("#modal-wrap").hidden === false) modalDesk(id);
+      persist(); render(); refreshModal();
       toast(`${ASSISTANTS[id].name} · ${isWorking(id) ? "일하는 중" : "대기 중"}`);
       return;
     }
@@ -1213,28 +1387,29 @@ Content-Type: application/json
         const el2 = el.closest("[data-task]");
         if (el2) {
           const t2 = state.tasks.find((x) => x.id === el2.dataset.task);
-          if (t2) { t2.done = !t2.done; persist(); render(); }
+          if (t2) { t2.done = !t2.done; persist(); render(); refreshModal(); }
         }
         return;
       }
       t.done = !t.done;
-      persist(); render();
+      persist(); render(); refreshModal();
       if (t.done) toast("완료! 🌸");
       return;
     }
 
     if (act === "del-task") {
       state.tasks = state.tasks.filter((t) => t.id !== el.dataset.id);
-      persist(); render(); toast("업무를 지웠어요");
+      persist(); render(); refreshModal(); toast("업무를 지웠어요");
       return;
     }
 
     if (act === "del-memo") {
       state.memos = state.memos.filter((m) => m.id !== el.dataset.id);
-      persist(); render(); toast("메모를 지웠어요");
+      persist(); render(); refreshModal(); toast("메모를 지웠어요");
       return;
     }
 
+    if (act === "open-summary") { modalSummary(el.dataset.kind); return; }
     if (act === "open-desk") { modalDesk(el.dataset.id); return; }
     if (act === "add-task") { modalTask(el.dataset.zone || "hanip"); return; }
     if (act === "add-memo") { modalMemo(el.dataset.zone || "hanip"); return; }
