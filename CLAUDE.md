@@ -15,6 +15,8 @@
     - `due`: 마감일 `"YYYY-MM-DD"` 또는 `""`(마감일 미정). 예전 업무처럼 `due`가 없던 항목은 웹이 `""`로 안전하게 처리합니다.
   - `memos`: 부서 메모 배열 (`id`, `zone`, `by`, `text`, `at`)
   - `messages`: 사내 채팅 배열 (`id`, `sender`, `text`, `at`)
+  - `watches`: 정기 감시 배열 (`id`, `title`, `schedule`, `note`) — 수-비스가 정기적으로 챙겨보는 것. Soo-tudio 왼쪽 아래 **⏰ 수-비스 정기 감시** 카드에 `title`(제목) + `schedule`(주기 배지, 예: `매일 05:15`, `월·목 08:00`)로 나열되고, 누르면 `note`(무엇을 감시하는지 설명)까지 보입니다. 문서에 `watches`가 없거나 비어 있을 때만 웹이 기본 9건을 폴백으로 보여주고, 저장돼 있으면 그 내용을 그대로 렌더링합니다(`onSnapshot`으로 즉시 반영).
+- **정기 감시 항목은 `tasks`에 넣지 않고 `watches`에 둡니다.** 반복해서 챙겨보는 감시는 업무 보드·위클리 플래너가 아니라 왼쪽 아래 '수-비스 정기 감시' 카드에 보여요. 추가·수정할 때는 코드를 다시 배포하지 않고 문서의 `watches` 배열만 `PATCH`하면 바로 반영됩니다.
 - `sender` · `owner` · `by` 값은 `me` · `pickle` · `muse` · `claude` · `dot` 중 하나입니다.
 - `zone` 값은 `ceo` · `content` · `blog` · `hanip` · `finance` 중 하나입니다.
   - `ceo`: 대표실 공통 — 대표(`me`) 자리, 클로드(`claude`)는 배치되지 않음

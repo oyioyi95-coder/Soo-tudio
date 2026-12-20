@@ -80,6 +80,46 @@
 
   const CHIPS = ["오늘 한 일 완료!", "인수인계 확인", "수고했어요 🌸"];
 
+  /* ── 정기 감시 (수-비스가 정기적으로 챙겨보는 것 — Firestore `watches`) ──
+     문서에 `watches`가 없거나 비어 있을 때만 아래 기본 목록을 폴백으로 보여줘요.
+     Firestore에 `watches`가 저장돼 있으면 그 내용을 그대로 렌더링하므로,
+     앞으로 수-비스가 정기 감시를 추가·수정할 때는 코드 재배포 없이 `watches`만 고치면 돼요. */
+  const WATCH_FALLBACK = [
+    { id: "w-briefing", title: "아침 브리핑 · 옷차림 · 집 매수 소식", schedule: "매일 05:15",
+      note: "서울·용인 날씨, 옷차림, 5개 지역 매수·시장 신호" },
+    { id: "w-prices", title: "7개 지역 호가·실거래 전수 추적", schedule: "월·목 08:00",
+      note: "300세대↑ 560단지 구글 시트 누적" },
+    { id: "w-auction", title: "경매 물건 주간 감시", schedule: "월 09:00",
+      note: "최저가 7억대 · 아실 미리보기 · 아파트" },
+    { id: "w-cheongyak", title: "서울·수도권 청약 일정 트래킹", schedule: "월·목 09:30",
+      note: "2027 서울 34곳 · 수도권 신규 접수" },
+    { id: "w-survey", title: "공공기관 설문 커피 찾기", schedule: "월·목 10:00",
+      note: "공식 주소 기준, 주 2회" },
+    { id: "w-hospital-jobs", title: "신규 종합병원 보건·영양 채용", schedule: "화·금 10:00",
+      note: "600병상↑ 신규 12곳 공고" },
+    { id: "w-savings", title: "청년미래적금 3차 모집 알림", schedule: "월·목 10:30",
+      note: "3차 모집 공고 확인" },
+    { id: "w-toheje", title: "안양 동안구 토허제 연장 확인", schedule: "월·목 11:00",
+      note: "평촌 2차 고시 · 연장 여부" },
+    { id: "w-hospital-grade", title: "제6기 상급종합병원 지정 발표", schedule: "매일 14:00",
+      note: "보건복지부 공식 발표 감시" }
+  ];
+  const watchSeed = () => WATCH_FALLBACK.map((w) => Object.assign({}, w));
+
+  /* Firestore `watches` 정규화 — 없거나 비어 있을 때만 기본 목록 폴백 */
+  function normalizeWatches(arr) {
+    const list = (Array.isArray(arr) ? arr : [])
+      .filter((w) => w && typeof w === "object")
+      .map((w, i) => ({
+        id: (w.id != null && String(w.id)) || `w-${i + 1}`,
+        title: w.title != null ? String(w.title) : "",
+        schedule: w.schedule != null ? String(w.schedule) : "",
+        note: w.note != null ? String(w.note) : ""
+      }))
+      .filter((w) => w.title);
+    return list.length ? list : watchSeed();
+  }
+
   /* ── 초기 데이터 ───────────────────────────────────────── */
   const todayAt = (h, m) => {
     const d = new Date();
@@ -168,7 +208,8 @@
         { id: "c3", sender: "claude", text: "Soo-tudio 기본 구조 준비 끝 — 화면·채팅·업무 보드 다 붙였고 firebase-config.js만 비워뒀어요. 저장소만 만들면 GitHub Pages에 바로 올라가고, Firebase 값 넣으면 실시간 동기화로 바뀝니다. AI 연동 버튼에서 상태 보세요.", at: todayAt(11, 5) },
         { id: "c4", sender: "me", text: "수고했어요 🌸 오늘은 사내 채팅방부터 써보자. 나머지는 천천히.", at: todayAt(11, 7) },
         { id: "c5", sender: "pickle", text: "네! 여기 올린 업무는 부서 보드에도 같이 쌓여요. 저녁에 하루 정리해서 올릴게요.", at: todayAt(11, 9) }
-      ]
+      ],
+      watches: watchSeed()
     };
   }
 
@@ -1280,9 +1321,37 @@
     wrap.innerHTML = STAGE_IDS.map(stageCastItem).join("");
   }
 
+  /* ── 렌더: 왼쪽 하단 — 수-비스 정기 감시 카드 ──────────── */
+  function watchSchedHTML(schedule) {
+    return schedule ? `<span class="watch-sched">${esc(schedule)}</span>` : "";
+  }
+
+  function renderWatches() {
+    const wrap = $("#watch-card");
+    if (!wrap) return;
+    const list = state.watches || [];
+    const items = list.map((w) => `
+      <li class="watch-li">
+        <button class="watch-item" type="button" data-action="open-watch" data-id="${esc(w.id)}"
+          title="${esc(w.title + (w.note ? " — " + w.note : ""))}">
+          <span class="watch-name">${esc(w.title)}</span>
+          ${watchSchedHTML(w.schedule)}
+        </button>
+      </li>`).join("");
+    wrap.innerHTML = `
+      <div class="watch-head">
+        <h3 class="watch-t">⏰ 수-비스 정기 감시</h3>
+        <span class="watch-count" aria-label="정기 감시 ${list.length}건">${list.length}건</span>
+      </div>
+      <p class="watch-sub">정해진 주기마다 수-비스가 챙겨보는 것들이에요</p>
+      <ul class="watch-list">${items || '<li class="watch-empty">등록된 정기 감시가 없어요.</li>'}</ul>
+      <button class="watch-more" type="button" data-action="open-watch" aria-label="정기 감시 전체 자세히 보기">전체 자세히 보기 <span aria-hidden="true">›</span></button>`;
+  }
+
   /* ── 렌더 전체 ─────────────────────────────────────────── */
   function render() {
     renderStageCast();
+    renderWatches();
 
     $("#metrics").innerHTML = renderMetrics();
     $("#pills").innerHTML = renderPills();
@@ -1516,6 +1585,27 @@
         </div>`, { noFocus: true });
       return;
     }
+  }
+
+  /* ── 정기 감시 상세 모달 (왼쪽 하단 카드에서 열림) ─────── */
+  function modalWatches(focusId = "") {
+    activeModal = null;
+    const list = state.watches || [];
+    const rows = list.map((w) => `
+      <div class="watch-row${focusId && w.id === focusId ? " is-focus" : ""}">
+        <div class="watch-row-top">
+          <span class="watch-row-t">${esc(w.title)}</span>
+          ${watchSchedHTML(w.schedule)}
+        </div>
+        ${w.note ? `<p class="watch-note">${esc(w.note)}</p>` : ""}
+      </div>`).join("");
+    openModal(`
+      <h3 id="modal-title">⏰ 수-비스 정기 감시 <span class="h3-sub">${list.length}건</span></h3>
+      <p class="m-sub">수-비스가 정해진 주기마다 직접 챙겨보는 것들이에요. 새로 감시할 것을 추가하면 이 목록과 왼쪽 카드에 바로 반영돼요.</p>
+      <div class="watch-rows">${rows || '<p class="empty-note">등록된 정기 감시가 없어요.</p>'}</div>
+      <div class="modal-actions">
+        <button class="btn btn-line" type="button" data-close="modal">닫기</button>
+      </div>`, { noFocus: true });
   }
 
   function modalConnect() {
@@ -1936,6 +2026,7 @@ Content-Type: application/json
 
     if (act === "open-summary") { modalSummary(el.dataset.kind); return; }
     if (act === "open-desk") { modalDesk(el.dataset.id); return; }
+    if (act === "open-watch") { modalWatches(el.dataset.id || ""); return; }
     if (act === "add-task") { modalTask(el.dataset.zone || "hanip", el.dataset.due || ""); return; }
     if (act === "add-task-due") { modalTask(el.dataset.zone || "ceo", el.dataset.due || ""); return; }
     if (act === "edit-due") { modalDue(el.dataset.id); return; }
@@ -2081,7 +2172,8 @@ Content-Type: application/json
         ? data.tasks.map((t) => (t && typeof t === "object" ? Object.assign({}, t, { due: normalizeDue(t.due) }) : t))
         : base.tasks,
       memos: Array.isArray(data.memos) ? data.memos : base.memos,
-      messages: Array.isArray(data.messages) ? data.messages : base.messages
+      messages: Array.isArray(data.messages) ? data.messages : base.messages,
+      watches: normalizeWatches(data.watches)
     };
   }
 

@@ -306,6 +306,14 @@ button { font-family: inherit; }
   align-items: start;
 }
 
+/* 왼쪽 칼럼: 프로필 카드 + 그 아래 정기 감시 카드 */
+.left-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* ── 프로필 박스 ───────────────────────────────────────── */
 .profile {
   min-width: 0;
@@ -706,6 +714,140 @@ button { font-family: inherit; }
   color: var(--muted);
   opacity: .8;
 }
+
+/* ── 수-비스 정기 감시 카드 (왼쪽 하단) ─────────────────── */
+.watch-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px 8px;
+  border: 1px solid var(--frame-line);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.watch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--line);
+}
+.watch-t {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--title);
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.watch-count {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid #e6c95c;
+  border-radius: 999px;
+  background: #fff5c9;
+  color: #8a6a12;
+  font-family: var(--pixel);
+  font-size: 8.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+@media (prefers-color-scheme: dark) {
+  .watch-count { background: #3a321d; border-color: #6f5f2c; color: #f2dc8c; }
+}
+.watch-sub {
+  margin: -1px 0 0;
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.watch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.watch-li { min-width: 0; }
+.watch-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: var(--paper-2);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .13s ease, background .13s ease, transform .13s ease;
+}
+.watch-item:hover { border-color: var(--blue); background: var(--blue-pale); }
+.watch-item:active { transform: translateY(1px); }
+.watch-item:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.watch-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.watch-sched {
+  flex: none;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--blue-pale);
+  color: var(--blue-ink);
+  font-family: var(--pixel);
+  font-size: 7.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.watch-more {
+  align-self: flex-end;
+  margin: 0;
+  padding: 1px 2px;
+  border: 0;
+  background: none;
+  color: var(--blue-ink);
+  font-family: var(--pixel);
+  font-size: 8.5px;
+  cursor: pointer;
+  text-decoration: underline dotted var(--line);
+  text-underline-offset: 3px;
+  -webkit-tap-highlight-color: transparent;
+}
+.watch-more:hover { text-decoration-color: var(--blue); }
+.watch-more:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-radius: 4px; }
+.watch-empty { padding: 6px 2px; font-size: 10px; color: var(--muted); }
+
+/* 정기 감시 상세 모달 */
+.watch-rows { display: flex; flex-direction: column; gap: 6px; }
+.watch-row {
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--paper-2);
+}
+.watch-row.is-focus { border-color: var(--blue); background: var(--blue-pale); }
+.watch-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.watch-row-t { min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.watch-note { margin: 3px 0 0; font-size: 11px; line-height: 1.5; color: var(--ink-soft); }
 
 /* ── 버튼 ──────────────────────────────────────────────── */
 .btn {
