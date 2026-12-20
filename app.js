@@ -34,14 +34,15 @@
     },
     dot: {
       id: "dot", name: "dot", short: "dot", alias: "dot", role: "ChatGPT · 리서치",
-      initial: "D", zone: "content", color: "dot"
+      initial: "D", zone: "blog", color: "dot"
     }
   };
   const AI_IDS = ["pickle", "muse", "claude", "dot"];
 
   const ZONES = {
     ceo: { id: "ceo", name: "대표실", emoji: "🌷", desc: "결정하고, 확인하고, 승인하는 자리" },
-    content: { id: "content", name: "콘텐츠팀", emoji: "🎬", desc: "인스타 · 블로그 · 카드뉴스" },
+    content: { id: "content", name: "콘텐츠팀", emoji: "🎬", sub: "인스타", desc: "카드뉴스 · 릴스 · 피드 기획" },
+    blog: { id: "blog", name: "콘텐츠팀", emoji: "✍️", sub: "블로그", desc: "글쓰기 · 자동화 · 유입" },
     hanip: { id: "hanip", name: "한입밸런스", emoji: "🥗", desc: "1인 영양관리 사업 · 숨고 · 리포트" },
     finance: { id: "finance", name: "재무·집매수", emoji: "🏠", desc: "가계부 · 디딤돌 · 6억 이하 매물 추적" }
   };
@@ -51,9 +52,13 @@
     { id: "chat", label: "사내 채팅방", sub: "방명록", ico: "💬" },
     { id: "ceo", label: "대표실", sub: "결정", ico: "🌷" },
     { id: "content", label: "콘텐츠팀", sub: "인스타", ico: "🎬" },
+    { id: "blog", label: "콘텐츠팀", sub: "블로그", ico: "✍️" },
     { id: "hanip", label: "한입밸런스", sub: "사업", ico: "🥗" },
     { id: "finance", label: "재무·집매수", sub: "가계부", ico: "🏠" }
   ];
+
+  /* 부서 선택 드롭다운·배지용 표기 — 콘텐츠팀은 인스타(content)와 블로그(blog) 둘로 나뉩니다 */
+  const zoneLabel = (z) => `${z.emoji} ${z.name}${z.sub ? ` (${z.sub})` : ""}`;
 
   const CHIPS = ["오늘 한 일 완료!", "인수인계 확인", "수고했어요 🌸"];
 
@@ -130,12 +135,14 @@
         { id: "t9", title: "12월 신한카드 내역 가계부에 반영", zone: "finance", owner: "pickle", done: true, at: todayAt(8, 10), due: "" },
         { id: "t10", title: "디딤돌·보금자리론 2027 조건 변경 뉴스 확인", zone: "finance", owner: "claude", done: false, at: todayAt(8, 35), due: addDaysISO(t0, 4) },
         { id: "t11", title: "이번 주 결정: 매수 지역 1순위 확정", zone: "ceo", owner: "me", done: false, at: todayAt(9, 0), due: t0 },
-        { id: "t12", title: "Soo-tudio Firebase 프로젝트 만들기 (연동 준비)", zone: "ceo", owner: "me", done: false, at: todayAt(9, 2), due: "" }
+        { id: "t12", title: "Soo-tudio Firebase 프로젝트 만들기 (연동 준비)", zone: "ceo", owner: "me", done: false, at: todayAt(9, 2), due: "" },
+        { id: "t13", title: "블로그 '한입밸런스 오픈 준비기' 목차 잡기", zone: "blog", owner: "dot", done: false, at: todayAt(9, 15), due: addDaysISO(t0, 2) }
       ],
       memos: [
         { id: "m1", zone: "hanip", by: "pickle", text: "숨고 첫 견적 문의 2건 — 둘 다 30대 여성, 다이어트 식단 문의였어요. 답변 템플릿 만들어뒀으니 대표님 확인만 해주세요.", at: todayAt(10, 15) },
         { id: "m2", zone: "finance", by: "claude", text: "평촌·산본 6억 이하 매물이 이번 주 3건 늘었어요. 조건(300세대 이상)에 맞는 건 2건. 시트는 자동 갱신 중입니다.", at: todayAt(10, 32) },
-        { id: "m3", zone: "content", by: "muse", text: "카드뉴스 톤은 크림+핑크 파스텔로 통일할게요. 폰트는 Pretendard, 캡션은 2줄 이하로 맞췄습니다.", at: todayAt(11, 2) }
+        { id: "m3", zone: "content", by: "muse", text: "카드뉴스 톤은 크림+핑크 파스텔로 통일할게요. 폰트는 Pretendard, 캡션은 2줄 이하로 맞췄습니다.", at: todayAt(11, 2) },
+        { id: "m4", zone: "blog", by: "dot", text: "블로그 주제 5개 후보 정리했어요. 인스타 카드뉴스와 겹치지 않게 '준비 과정' 이야기로 가면 좋을 것 같아요.", at: todayAt(10, 50) }
       ],
       messages: [
         { id: "c1", sender: "muse", text: "오늘 작업: 한입밸런스 12월 식단 리포트 템플릿 새로 만들기 — 문진표 항목 6가지를 그대로 살려서 HTML 리포트 초안까지 준비해뒀어요. 표는 3열로 줄였고, 인쇄했을 때 한 장에 들어가게 맞췄습니다.", at: todayAt(10, 12) },
@@ -597,7 +604,7 @@
   const ownerTag = (id) => `<span class="tag owner-${esc(id)}">${esc(assistantOf(id).short)}</span>`;
   const zoneTag = (id) => {
     const z = ZONES[id];
-    return z ? `<span class="tag zone-tag zone-${esc(z.id)}">${z.emoji} ${esc(z.name)}</span>` : "";
+    return z ? `<span class="tag zone-tag zone-${esc(z.id)}">${z.emoji} ${esc(z.name)}${z.sub ? `(${esc(z.sub)})` : ""}</span>` : "";
   };
 
   /* ── 렌더: TODAY / TOTAL ───────────────────────────────── */
@@ -706,13 +713,14 @@
   }
 
   function viewPlan() {
-    const zoneDesk = { ceo: ["me"], content: ["muse", "dot"], hanip: ["pickle"], finance: ["claude"] };
+    const zoneDesk = { ceo: ["me"], content: ["muse"], blog: ["dot"], hanip: ["pickle"], finance: ["claude"] };
     const zones = Object.keys(ZONES).map((z) => {
-      const stands = zoneDesk[z].map((id) => standHTML(id)).join("");
-      return `<section class="zone" data-zone="${z}" aria-label="${esc(ZONES[z].name)}">
+      const stands = (zoneDesk[z] || []).map((id) => standHTML(id)).join("");
+      const zs = ZONES[z];
+      return `<section class="zone" data-zone="${z}" aria-label="${esc(zs.name + (zs.sub ? " " + zs.sub : ""))}">
         <button class="zone-head" type="button" data-action="go" data-tab="${z}">
-          <span class="z-emoji" aria-hidden="true">${ZONES[z].emoji}</span>
-          <span class="z-name">${esc(ZONES[z].name)}</span>
+          <span class="z-emoji" aria-hidden="true">${zs.emoji}</span>
+          <span class="z-name">${esc(zs.name)}${zs.sub ? ` <span class="z-sub">${esc(zs.sub)}</span>` : ""}</span>
           <span class="z-go">열어보기 →</span>
         </button>
         <div class="room">
@@ -832,16 +840,21 @@
     const undated = (opt.editDue && !t.due)
       ? `<button class="tag due-tag is-unset" type="button" data-action="edit-due" data-id="${esc(t.id)}" title="마감일 지정">📅 마감일 지정</button>`
       : "";
-    const cls = ["task", t.done ? "done" : "", isOverdue(t) ? "is-over" : "", (!t.done && isDueToday(t)) ? "is-today" : ""]
+    const cls = ["task", t.done ? "done" : "", isOverdue(t) ? "is-over" : "", (!t.done && isDueToday(t)) ? "is-today" : "", opt.drag ? "is-draggable" : ""]
       .filter(Boolean).join(" ");
-    return `<div class="${cls}" data-task="${esc(t.id)}">
+    const dragAttr = opt.drag ? ` draggable="true"` : "";
+    return `<div class="${cls}" data-task="${esc(t.id)}"${dragAttr}>
       <button class="check" type="button" data-action="toggle-task" data-id="${esc(t.id)}"
         aria-label="${t.done ? "완료 취소" : "완료 처리"}" aria-pressed="${t.done}">${t.done ? "✓" : ""}</button>
       <div class="task-body">
         <div class="task-title">${esc(t.title)}</div>
         <div class="task-foot">${due}${undated}${zone}${ownerTag(t.owner)}${opt.compact ? "" : `<span class="tag">${timeFmt(t.at)}</span>`}</div>
       </div>
-      <button class="del" type="button" data-action="del-task" data-id="${esc(t.id)}" aria-label="삭제">✕</button>
+      <div class="task-acts">
+        ${opt.drag ? '<span class="drag-grip" aria-hidden="true" title="끌어서 날짜 옮기기">⠿</span>' : ""}
+        <button class="edit" type="button" data-action="edit-task" data-id="${esc(t.id)}" aria-label="업무 수정" title="업무 문구 수정">✏️</button>
+        <button class="del" type="button" data-action="del-task" data-id="${esc(t.id)}" aria-label="삭제">✕</button>
+      </div>
     </div>`;
   }
 
@@ -903,16 +916,20 @@
   }
 
   function wpTaskHTML(t) {
-    const cls = ["task", "wp-task", t.done ? "done" : "", isOverdue(t) ? "is-over" : ""]
+    const cls = ["task", "wp-task", "is-draggable", t.done ? "done" : "", isOverdue(t) ? "is-over" : ""]
       .filter(Boolean).join(" ");
-    return `<div class="${cls}" data-task="${esc(t.id)}">
+    return `<div class="${cls}" data-task="${esc(t.id)}" draggable="true">
       <button class="check" type="button" data-action="toggle-task" data-id="${esc(t.id)}"
         aria-label="${t.done ? "완료 취소" : "완료 처리"}" aria-pressed="${t.done}">${t.done ? "✓" : ""}</button>
       <div class="task-body">
         <div class="task-title">${esc(t.title)}</div>
         <div class="task-foot">${zoneTag(t.zone)}${ownerTag(t.owner)}</div>
       </div>
-      <button class="del" type="button" data-action="del-task" data-id="${esc(t.id)}" aria-label="삭제">✕</button>
+      <div class="task-acts">
+        <span class="drag-grip" aria-hidden="true" title="끌어서 날짜 옮기기">⠿</span>
+        <button class="edit" type="button" data-action="edit-task" data-id="${esc(t.id)}" aria-label="업무 수정" title="업무 문구 수정">✏️</button>
+        <button class="del" type="button" data-action="del-task" data-id="${esc(t.id)}" aria-label="삭제">✕</button>
+      </div>
     </div>`;
   }
 
@@ -971,19 +988,199 @@
           </div>
         </div>
         <div class="wp-grid">${days}</div>
-        <div class="wp-undated">
+        <div class="wp-undated" data-drop="undated">
           <div class="wp-undated-head">
             <h5>📌 마감일 미정 · ${undated.length}</h5>
-            <span>날짜를 지정하면 위 플래너에 바로 올라와요</span>
+            <span>카드를 위 날짜 칸으로 끌어다 놓으면 마감일이 정해져요 · 터치: 길게 눌러 끌기 · ✏️ 문구 수정</span>
           </div>
           <div class="task-group">
             ${undated.length
-              ? undated.map((t) => taskHTML(t, { showZone: true, editDue: true })).join("")
+              ? undated.map((t) => taskHTML(t, { showZone: true, editDue: true, drag: true })).join("")
               : '<p class="empty-note">마감일이 정해지지 않은 업무가 없어요 🌸</p>'}
           </div>
         </div>
       </section>`;
   }
+
+  /* ── 업무 카드 드래그앤드롭 (마감일 미정 ↔ 위클리 플래너 날짜 칸) ──
+     · 데스크톱: HTML5 drag & drop (dragstart / dragover / drop)
+     · 터치: 카드를 420ms 길게 누르면 고스트 카드가 따라오는 터치 드래그
+     · 버튼(체크·수정·삭제)에서 시작한 드래그는 무시해서 탭/클릭과 충돌하지 않음 */
+  let dragTaskId = null;
+  let dropTargetEl = null;
+  let suppressClickUntil = 0;
+
+  function dropZoneFromEl(el) {
+    if (!el || !el.closest) return null;
+    const day = el.closest(".wp-day[data-date]");
+    if (day) return { el: day, due: day.dataset.date };
+    const undated = el.closest(".wp-undated");
+    if (undated) return { el: undated, due: "" };
+    return null;
+  }
+
+  function setDropTarget(z) {
+    const el = z ? z.el : null;
+    if (dropTargetEl === el) return;
+    if (dropTargetEl) dropTargetEl.classList.remove("is-drop-target");
+    dropTargetEl = el;
+    if (dropTargetEl) dropTargetEl.classList.add("is-drop-target");
+  }
+
+  function clearDropTargets() {
+    $$(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+    dropTargetEl = null;
+  }
+
+  function endDragVisuals() {
+    $$(".is-dragging").forEach((el) => el.classList.remove("is-dragging"));
+    document.body.classList.remove("is-task-dragging");
+    clearDropTargets();
+  }
+
+  /* 업무 하나의 마감일만 바꾸고 저장·재렌더 */
+  function moveTaskDue(taskId, due) {
+    const t = state.tasks.find((x) => x.id === taskId);
+    if (!t) return false;
+    const next = due === "" ? "" : normalizeDue(due);
+    if (due !== "" && !next) return false;
+    const prev = normalizeDue(t.due);
+    if (prev === next) return false;
+    t.due = next;
+    persist();
+    render();
+    toast(next
+      ? `마감일을 ${dateShort(next)}(${dowOf(next)})로 옮겼어요`
+      : "마감일을 미정으로 내렸어요");
+    return true;
+  }
+
+  document.addEventListener("dragstart", (e) => {
+    const card = e.target && e.target.closest ? e.target.closest(".task.is-draggable[data-task]") : null;
+    if (!card) return;
+    if (e.target.closest("button, input, textarea, select, a, label")) { e.preventDefault(); return; }
+    dragTaskId = card.dataset.task;
+    try {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", dragTaskId);
+    } catch (err) { /* ignore */ }
+    card.classList.add("is-dragging");
+    document.body.classList.add("is-task-dragging");
+  });
+
+  document.addEventListener("dragover", (e) => {
+    if (!dragTaskId) return;
+    const z = dropZoneFromEl(e.target);
+    if (!z) { setDropTarget(null); return; }
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = "move"; } catch (err) { /* ignore */ }
+    setDropTarget(z);
+  });
+
+  document.addEventListener("dragleave", (e) => {
+    if (!dragTaskId || !dropTargetEl) return;
+    if (e.target && dropTargetEl.contains(e.target)
+      && e.relatedTarget && dropTargetEl.contains(e.relatedTarget)) return;
+    const z = dropZoneFromEl(e.target);
+    if (!z || z.el === dropTargetEl) setDropTarget(null);
+  });
+
+  document.addEventListener("drop", (e) => {
+    if (!dragTaskId) return;
+    const z = dropZoneFromEl(e.target);
+    if (!z) { setDropTarget(null); return; }
+    e.preventDefault();
+    const id = dragTaskId;
+    dragTaskId = null;
+    endDragVisuals();
+    moveTaskDue(id, z.due);
+  });
+
+  document.addEventListener("dragend", () => {
+    dragTaskId = null;
+    endDragVisuals();
+  });
+
+  /* ── 터치 드래그 (길게 눌러 끌기) ── */
+  let touchDrag = null;
+
+  function moveTouchGhost(rec) {
+    if (rec.ghost) {
+      rec.ghost.style.transform = `translate(${rec.x - rec.ox}px, ${rec.y - rec.oy}px)`;
+    }
+    setDropTarget(dropZoneFromEl(document.elementFromPoint(rec.x, rec.y)));
+  }
+
+  function startTouchDrag(rec) {
+    if (!touchDrag || touchDrag !== rec || rec.active) return;
+    rec.active = true;
+    const rect = rec.card.getBoundingClientRect();
+    rec.ox = rec.startX - rect.left;
+    rec.oy = rec.startY - rect.top;
+    const ghost = rec.card.cloneNode(true);
+    ghost.classList.remove("is-dragging");
+    ghost.classList.add("drag-ghost");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.style.width = rect.width + "px";
+    document.body.appendChild(ghost);
+    rec.ghost = ghost;
+    rec.card.classList.add("is-dragging");
+    document.body.classList.add("is-task-dragging");
+    if (navigator.vibrate) { try { navigator.vibrate(10); } catch (err) { /* ignore */ } }
+    moveTouchGhost(rec);
+  }
+
+  function cleanupTouchDrag() {
+    const rec = touchDrag;
+    if (!rec) return;
+    clearTimeout(rec.timer);
+    if (rec.ghost && rec.ghost.parentNode) rec.ghost.parentNode.removeChild(rec.ghost);
+    if (rec.card) rec.card.classList.remove("is-dragging");
+    document.body.classList.remove("is-task-dragging");
+    clearDropTargets();
+    touchDrag = null;
+  }
+
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    const t = e.target && e.target.closest ? e.target : null;
+    const card = t ? t.closest(".task.is-draggable[data-task]") : null;
+    if (!card) return;
+    if (t.closest("button, input, textarea, select, a, label")) return;
+    const p = e.touches[0];
+    const rec = { id: card.dataset.task, card, startX: p.clientX, startY: p.clientY, x: p.clientX, y: p.clientY, ox: 0, oy: 0, timer: null, active: false, ghost: null };
+    rec.timer = setTimeout(() => startTouchDrag(rec), 420);
+    touchDrag = rec;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    const rec = touchDrag;
+    if (!rec) return;
+    const p = e.touches[0];
+    if (!p) return;
+    rec.x = p.clientX;
+    rec.y = p.clientY;
+    if (!rec.active) {
+      if (Math.hypot(p.clientX - rec.startX, p.clientY - rec.startY) > 10) cleanupTouchDrag();
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    moveTouchGhost(rec);
+  }, { passive: false });
+
+  document.addEventListener("touchend", (e) => {
+    const rec = touchDrag;
+    if (!rec) return;
+    if (!rec.active) { cleanupTouchDrag(); return; }
+    const p = e.changedTouches && e.changedTouches[0];
+    const due = p ? (dropZoneFromEl(document.elementFromPoint(p.clientX, p.clientY)) || {}).due : null;
+    const id = rec.id;
+    cleanupTouchDrag();
+    suppressClickUntil = Date.now() + 450;
+    if (due !== undefined && due !== null) moveTaskDue(id, due);
+  }, { passive: true });
+
+  document.addEventListener("touchcancel", () => { if (touchDrag) cleanupTouchDrag(); }, { passive: true });
 
   function viewZone(zoneId) {
     const z = ZONES[zoneId];
@@ -994,7 +1191,9 @@
 
     const members = zoneId === "ceo"
       ? ["me"]
-      : (zoneId === "content" ? ["muse", "dot", "pickle"] : (zoneId === "hanip" ? ["pickle", "me"] : ["claude", "pickle"]));
+      : (zoneId === "content" ? ["muse", "dot", "pickle"]
+        : (zoneId === "blog" ? ["dot", "muse"]
+          : (zoneId === "hanip" ? ["pickle", "me"] : ["claude", "pickle"])));
 
     const ownerRow = members.map((id) => `
       <span class="owner">${avatar(id)}${esc(ASSISTANTS[id].name)}
@@ -1011,7 +1210,7 @@
         <div class="board">
           <div class="board-head">
             <span class="z-emoji" aria-hidden="true">${z.emoji}</span>
-            <h3>${esc(z.name)}</h3>
+            <h3>${esc(z.name)}${z.sub ? ` <span class="h3-sub">${esc(z.sub)}</span>` : ""}</h3>
             <span class="zone-desc">${esc(z.desc)}</span>
           </div>
           <div class="owner-row">${ownerRow}</div>
@@ -1346,11 +1545,11 @@ Content-Type: application/json
         <div class="ai-row">${avatar("pickle")}<div><div class="a-name">수-비스 (피클)</div>
           <div class="a-how"><b>연동 완료</b> · Pickle 앱에서 Firestore 로 업무·메모를 올리면 채팅방에 그대로 나타나요.</div></div></div>
         <div class="ai-row">${avatar("muse")}<div><div class="a-name">뮤즈 (Muse)</div>
-          <div class="a-how"><b>연동 완료</b> · Firestore REST 로 생성한 콘텐츠를 같은 사무실로 올려요. 부서는 <code>content</code>.</div></div></div>
+          <div class="a-how"><b>연동 완료</b> · Firestore REST 로 생성한 콘텐츠를 같은 사무실로 올려요. 부서는 <code>content</code> (콘텐츠팀 · 인스타).</div></div></div>
         <div class="ai-row">${avatar("claude")}<div><div class="a-name">클로드 (Claude)</div>
           <div class="a-how"><b>연동 완료</b> · 클로드코드 데스크탑/폰에서 Firestore REST 로 직접 쓰기. 코드·배포 작업은 <code>finance</code>·전체.</div></div></div>
         <div class="ai-row">${avatar("dot")}<div><div class="a-name">dot (ChatGPT)</div>
-          <div class="a-how"><b>연동 완료</b> · Firestore REST 로 조사·리서치 결과를 같은 사무실로 올려요. 부서는 <code>content</code>.</div></div></div>
+          <div class="a-how"><b>연동 완료</b> · Firestore REST 로 조사·리서치 결과를 같은 사무실로 올려요. 부서는 <code>blog</code> (콘텐츠팀 · 블로그).</div></div></div>
       </div>
 
       <p class="panel-sub-t">1 · Firebase 설정 넣기</p>
@@ -1378,7 +1577,7 @@ Content-Type: application/json
     const today = todayISO();
     const dueInit = normalizeDue(dueDefault);
     const zoneOpts = Object.values(ZONES).map((z) =>
-      `<option value="${z.id}" ${z.id === zoneDefault ? "selected" : ""}>${esc(z.name)}</option>`).join("");
+      `<option value="${z.id}" ${z.id === zoneDefault ? "selected" : ""}>${esc(zoneLabel(z))}</option>`).join("");
     const ownerOpts = Object.values(ASSISTANTS).map((a) =>
       `<option value="${a.id}" ${a.id === "me" ? "selected" : ""}>${esc(a.short)}</option>`).join("");
     openModal(`
@@ -1476,10 +1675,92 @@ Content-Type: application/json
     });
   }
 
+  /* 업무 문구 · 부서 · 담당 · 마감일 수정 모달 */
+  function modalEditTask(taskId) {
+    const t = state.tasks.find((x) => x.id === taskId);
+    if (!t) return;
+    const prevModal = activeModal && activeModal.fn ? activeModal.fn : null;
+    activeModal = null;
+    const today = todayISO();
+    const zoneOpts = Object.values(ZONES).map((z) =>
+      `<option value="${z.id}" ${z.id === t.zone ? "selected" : ""}>${esc(zoneLabel(z))}</option>`).join("");
+    const ownerOpts = Object.values(ASSISTANTS).map((a) =>
+      `<option value="${a.id}" ${a.id === t.owner ? "selected" : ""}>${esc(a.short)}</option>`).join("");
+    openModal(`
+      <h3 id="modal-title">업무 수정</h3>
+      <p class="m-sub">업무 문구를 고치거나 부서 · 담당 · 마감일을 바꿀 수 있어요.</p>
+      <form id="form-edit-task" novalidate>
+        <div class="field">
+          <label for="e-title">업무 문구</label>
+          <input id="e-title" type="text" name="title" maxlength="160" autocomplete="off" value="${esc(t.title)}" placeholder="업무 문구를 입력하세요" />
+          <p class="field-err" id="e-title-err" hidden>업무 문구를 비울 수 없어요.</p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="e-zone">부서</label>
+            <select id="e-zone" name="zone">${zoneOpts}</select>
+          </div>
+          <div class="field">
+            <label for="e-owner">담당</label>
+            <select id="e-owner" name="owner">${ownerOpts}</select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="e-due">마감일 <span class="f-opt">(비워두면 ‘마감일 미정’으로 돌아가요)</span></label>
+          <input id="e-due" type="date" name="due" value="${esc(normalizeDue(t.due))}" />
+          <div class="due-quick" role="group" aria-label="마감일 빠른 선택">
+            <button class="chip" type="button" data-action="due-set" data-for="e-due" data-date="${today}">오늘</button>
+            <button class="chip" type="button" data-action="due-set" data-for="e-due" data-date="${addDaysISO(today, 1)}">내일</button>
+            <button class="chip" type="button" data-action="due-set" data-for="e-due" data-date="${addDaysISO(today, 7)}">1주 뒤</button>
+            <button class="chip" type="button" data-action="due-set" data-for="e-due" data-date="">비우기</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="e-note">메모 (선택)</label>
+          <textarea id="e-note" name="note" placeholder="참고할 점">${esc(t.note || "")}</textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-line" type="button" data-close="modal">취소</button>
+          <button class="btn btn-blue" type="submit">저장</button>
+        </div>
+      </form>
+    `);
+    const form = $("#form-edit-task");
+    const titleInput = $("#e-title");
+    const errEl = $("#e-title-err");
+    titleInput.addEventListener("input", () => {
+      if (titleInput.value.trim()) {
+        errEl.hidden = true;
+        titleInput.removeAttribute("aria-invalid");
+      }
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      const title = f.title.value.trim();
+      if (!title) {
+        errEl.hidden = false;
+        titleInput.setAttribute("aria-invalid", "true");
+        titleInput.focus({ preventScroll: true });
+        return;
+      }
+      t.title = title;
+      t.zone = ZONES[f.zone.value] ? f.zone.value : t.zone;
+      t.owner = ASSISTANTS[f.owner.value] ? f.owner.value : t.owner;
+      t.due = normalizeDue(f.due.value);
+      t.note = f.note.value.trim();
+      persist();
+      closeModal();
+      render();
+      if (prevModal) prevModal();
+      toast("업무 문구를 바꿨어요");
+    });
+  }
+
   function modalMemo(zoneDefault = "hanip") {
     activeModal = null;
     const zoneOpts = Object.values(ZONES).map((z) =>
-      `<option value="${z.id}" ${z.id === zoneDefault ? "selected" : ""}>${esc(z.name)}</option>`).join("");
+      `<option value="${z.id}" ${z.id === zoneDefault ? "selected" : ""}>${esc(zoneLabel(z))}</option>`).join("");
     openModal(`
       <h3 id="modal-title">새 메모</h3>
       <p class="m-sub">부서 보드에 붙는 협업 메모예요. AI에게 남기는 지시도 여기에 쓰면 돼요.</p>
@@ -1583,6 +1864,7 @@ Content-Type: application/json
 
   /* ── 이벤트 ───────────────────────────────────────────── */
   document.addEventListener("click", (e) => {
+    if (Date.now() < suppressClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
     const closer = e.target.closest("[data-close='modal']");
     if (closer) { closeModal(); return; }
 
@@ -1643,6 +1925,7 @@ Content-Type: application/json
     if (act === "add-task") { modalTask(el.dataset.zone || "hanip", el.dataset.due || ""); return; }
     if (act === "add-task-due") { modalTask(el.dataset.zone || "ceo", el.dataset.due || ""); return; }
     if (act === "edit-due") { modalDue(el.dataset.id); return; }
+    if (act === "edit-task") { modalEditTask(el.dataset.id); return; }
     if (act === "due-set") {
       const inp = $("#" + el.dataset.for);
       if (inp) { inp.value = el.dataset.date || ""; inp.focus && inp.focus({ preventScroll: true }); }

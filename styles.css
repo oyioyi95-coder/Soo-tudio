@@ -167,6 +167,7 @@ button { font-family: inherit; }
 .mini-link:focus-visible,
 .task .check:focus-visible,
 .task .del:focus-visible,
+.task .edit:focus-visible,
 .memo .del:focus-visible,
 .metric:focus-visible,
 .sum-item:focus-visible,
@@ -913,8 +914,10 @@ button { font-family: inherit; }
 }
 .zone[data-zone="ceo"]     { background: var(--pink-soft); border-color: var(--pink-line); }
 .zone[data-zone="content"] { background: var(--paper-3); border-color: var(--line); }
+.zone[data-zone="blog"]    { background: var(--paper-2); border-color: var(--mint-line); }
 .zone[data-zone="hanip"]   { background: var(--mint-soft); border-color: var(--mint-line); }
 .zone[data-zone="finance"] { background: var(--gold-soft); border-color: var(--gold-line); }
+.z-sub { font-family: var(--pixel); font-size: 8px; color: var(--muted); letter-spacing: 0; }
 
 .zone-head {
   display: flex;
@@ -970,6 +973,10 @@ button { font-family: inherit; }
 }
 .zone[data-zone="content"] .wall {
   background-image: radial-gradient(rgba(59, 127, 182, .26) 1.2px, transparent 1.3px);
+}
+.zone[data-zone="blog"] .wall {
+  background-image: repeating-linear-gradient(0deg,
+    rgba(63, 156, 122, .18) 0 2px, transparent 2px 9px);
 }
 .zone[data-zone="hanip"] .wall {
   background-image: repeating-linear-gradient(45deg,
@@ -1030,9 +1037,11 @@ button { font-family: inherit; }
 }
 .wall-art::after { content: "♥"; }
 .zone[data-zone="content"] .wall-art { color: var(--blue); }
+.zone[data-zone="blog"] .wall-art { color: var(--mint); }
 .zone[data-zone="hanip"] .wall-art { color: var(--mint); }
 .zone[data-zone="finance"] .wall-art { color: var(--gold); }
 .zone[data-zone="content"] .wall-art::after { content: "★"; }
+.zone[data-zone="blog"] .wall-art::after { content: "✎"; }
 .zone[data-zone="hanip"] .wall-art::after { content: "✿"; }
 .zone[data-zone="finance"] .wall-art::after { content: "◆"; }
 .furn {
@@ -1688,12 +1697,20 @@ button { font-family: inherit; }
 }
 .tag.zone-ceo { background: var(--pink-soft); border-color: var(--pink-line); color: var(--pink-ink); }
 .tag.zone-content { background: var(--blue-pale); border-color: var(--line); color: var(--blue-ink); }
+.tag.zone-blog { background: var(--mint-soft); border-color: var(--mint-line); color: var(--mint); }
 .tag.zone-hanip { background: var(--mint-soft); border-color: var(--mint-line); color: var(--mint); }
 .tag.zone-finance { background: var(--gold-soft); border-color: var(--gold-line); color: #8a6a1c; }
 @media (prefers-color-scheme: dark) {
   .tag.zone-finance { color: #e8c361; }
 }
-.task .del {
+.task-acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.task .del,
+.task .edit {
   flex: none;
   padding: 3px 5px;
   border: 0;
@@ -1706,12 +1723,81 @@ button { font-family: inherit; }
   opacity: .45;
   transition: opacity .14s ease, color .14s ease;
 }
-.task:hover .del { opacity: 1; }
+.task .edit { font-size: 11px; padding: 3px 4px; }
+.task:hover .del, .task:hover .edit { opacity: 1; }
 .task .del:hover { color: var(--pink-ink); }
-.modal .task .del, .modal .memo .del { opacity: .7; }
-.modal .task .del:hover, .modal .memo .del:hover { opacity: 1; }
+.task .edit:hover { color: var(--blue-ink); }
+.modal .task .del, .modal .task .edit, .modal .memo .del { opacity: .7; }
+.modal .task .del:hover, .modal .task .edit:hover, .modal .memo .del:hover { opacity: 1; }
 @media (hover: none) {
-  .task .del, .memo .del { opacity: .8; }
+  .task .del, .task .edit, .memo .del { opacity: .8; }
+}
+
+/* ── 업무 카드 드래그앤드롭 · 문구 수정 ─────────────────── */
+.task.is-draggable { cursor: grab; }
+.drag-grip {
+  flex: none;
+  padding: 2px 1px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1;
+  opacity: .4;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.task:hover .drag-grip { opacity: .85; }
+@media (hover: none) { .drag-grip { opacity: .6; } }
+.task.is-dragging {
+  opacity: .32;
+  border: 1px dashed var(--blue);
+  background: var(--blue-pale);
+}
+body.is-task-dragging,
+body.is-task-dragging * { cursor: grabbing !important; }
+.task.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 95;
+  margin: 0;
+  max-width: 92vw;
+  padding: 5px 6px;
+  border: 1px solid var(--blue);
+  border-radius: 7px;
+  background: var(--paper);
+  box-shadow: 0 12px 26px -12px rgba(16, 40, 62, .6);
+  opacity: .94;
+  pointer-events: none;
+  will-change: transform;
+}
+.wp-day.is-drop-target {
+  border: 1.5px dashed var(--blue);
+  background: var(--blue-pale);
+  box-shadow: 0 0 0 3px rgba(59, 127, 182, .18);
+  opacity: 1;
+}
+.wp-day.is-drop-target .wp-day-head { border-bottom-color: var(--blue); }
+.wp-day.is-drop-target .wp-day-head::after {
+  content: "여기에 놓기";
+  margin-left: auto;
+  font-family: var(--pixel);
+  font-size: 8px;
+  color: var(--blue-ink);
+}
+.wp-day.is-drop-target .wp-add { display: none; }
+.wp-undated { border-radius: 8px; transition: background .13s ease, outline-color .13s ease; }
+.wp-undated.is-drop-target {
+  outline: 2px dashed var(--pink);
+  outline-offset: 3px;
+  background: var(--pink-soft);
+}
+.field-err { margin: 1px 0 0; font-size: 10px; font-weight: 700; color: var(--pink-ink); }
+.field-err[hidden] { display: none; }
+.field input[aria-invalid="true"] {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 3px rgba(226, 120, 159, .16);
 }
 
 /* 협업 메모 = 포스트잇 */
@@ -1911,8 +1997,9 @@ button { font-family: inherit; }
 .wp-task .task-title { font-size: 11px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .wp-task .task-foot { gap: 3px; margin-top: 3px; }
 .wp-task .tag { padding: 1px 5px; font-size: 8px; }
-.wp-task .del { padding: 2px 4px; font-size: 11px; opacity: .55; }
-.wp-task .del:hover { opacity: 1; }
+.wp-task .del, .wp-task .edit { padding: 2px 4px; font-size: 11px; opacity: .55; }
+.wp-task .del:hover, .wp-task .edit:hover { opacity: 1; }
+.wp-task .drag-grip { font-size: 9px; padding: 2px 1px; }
 .wp-undated { padding-top: 8px; border-top: 1px dashed var(--line); }
 .wp-undated-head { display: flex; align-items: baseline; gap: 4px 7px; flex-wrap: wrap; margin-bottom: 2px; }
 .wp-undated-head h5 { margin: 0; font-family: var(--pixel); font-size: 9px; font-weight: 400; letter-spacing: .02em; color: var(--pink-ink); }
@@ -2293,6 +2380,8 @@ button { font-family: inherit; }
   .wp-task .check { width: 17px; height: 17px; font-size: 10px; }
   .wp-task .task-title { font-size: 11.5px; }
   .wp-task .del { font-size: 12px; padding: 3px 5px; }
+  .wp-task .edit { font-size: 12px; padding: 3px 4px; }
+  .wp-task .drag-grip { font-size: 10px; }
   .wp-head { gap: 6px; }
   .wp-nav-btn { padding: 6px 12px; font-size: 9.5px; }
   .input-row { flex-wrap: wrap; }
